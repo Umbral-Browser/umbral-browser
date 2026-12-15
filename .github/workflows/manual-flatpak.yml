@@ -82,6 +82,10 @@ jobs:
         run: |
           # Taskgraph hashes toolchain inputs through Git, so the complete
           # Firefox tree must remain indexed after Surfer initializes it.
+          git -C engine config user.name "Umbral CI"
+          git -C engine config user.email "umbral-ci@users.noreply.github.com"
+          git -C engine add -f config/milestone.txt
+          git -C engine diff --cached --quiet || git -C engine commit -m "Provide Firefox source metadata for Taskgraph"
           git -C engine remote add origin https://github.com/zen-browser/desktop.git
           git -C engine log -1 --format='Firefox source commit: %h %s'
           git -C engine ls-files taskcluster/scripts/misc/fetch-crx3.py python/mozboot/mozboot/android.py
