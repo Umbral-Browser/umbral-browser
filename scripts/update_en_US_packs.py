@@ -10,9 +10,13 @@ if __name__ == "__main__":
   copy_browser_locales("en-US")
 
   # The locale merge reads l10n files below browser/browser. Also put the
-  # custom preference catalog at its final Fluent resource path for direct
+  # custom catalogs at its final Fluent resource path for direct
   # source-tree consumers.
   spanish_resources = {
+    "locales/es-ES/browser/browser/umbralHome.ftl": (
+      "engine/browser/locales/es-ES/browser/browser/umbralHome.ftl",
+      "engine/browser/locales/es-ES/browser/umbralHome.ftl",
+    ),
     "locales/es-ES/browser/browser/preferences/zen-preferences.ftl": (
       "engine/browser/locales/es-ES/browser/browser/preferences/zen-preferences.ftl",
       "engine/browser/locales/es-ES/browser/preferences/zen-preferences.ftl",
