@@ -14,6 +14,8 @@
   );
 
   ChromeUtils.defineESModuleGetters(lazy, {
+    ZenLittleWindow:
+      "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs",
     ZenLiveFoldersManager:
       "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
   });
@@ -25,6 +27,10 @@
   };
 
   const WORKSPACE_SWITCH_COMMAND_PREFIX = "cmd_zenWorkspaceSwitch";
+
+  const IS_BROWSER_WINDOW =
+    document.documentElement.getAttribute("windowtype") == "navigator:browser";
+  const NON_BROWSER_WINDOW_COMMANDS = new Set(["cmd_zenNewLittleWindow"]);
 
   /**
    * Handlers for the <command> elements of <commandset id="zenCommandSet">
@@ -58,14 +64,56 @@
     cmd_zenUnloadWorkspace: () => gZenWorkspaces.unloadWorkspace(),
     cmd_zenUnloadAllOtherWorkspace: () =>
       gZenWorkspaces.unloadAllOtherWorkspaces(),
+    cmd_zenToggleSpaceLock: () => gZenWorkspaces.toggleSpaceLock(),
+    cmd_zenLockSpacesNow: () => gZenWorkspaces.lockSpacesNow(),
     cmd_zenOpenSpaceRoutingSettings: () =>
-      gZenSpaceRoutingManager.openSpaceRoutingDialog(window),
+      gZenSpaceRoutingManager.openSpaceRoutingSettings(window),
 
     // Split view
     cmd_zenSplitViewGrid: () => gZenViewSplitter.toggleShortcut("grid"),
     cmd_zenSplitViewVertical: () => gZenViewSplitter.toggleShortcut("vsep"),
     cmd_zenSplitViewHorizontal: () => gZenViewSplitter.toggleShortcut("hsep"),
     cmd_zenSplitViewUnsplit: () => gZenViewSplitter.toggleShortcut("unsplit"),
+    cmd_zenToggleSiteDataPanel: event => {
+      const button = event.sourceEvent.target;
+      if (button.classList.contains("zen-browser-toolbar-developer-mark")) {
+        window.gZenSiteDataPanel.togglePanel(event);
+      } else {
+        window.gZenSiteDataPanel.togglePanel(event, button);
+      }
+    },
+    cmd_zenSplitViewRemoveTab: event =>
+      gZenViewSplitter.removeSplitPane(
+        gZenViewSplitter.containerForCommand(event)
+      ),
+    cmd_zenSplitViewExpandTab: event =>
+      gZenViewSplitter.expandSplitPane(
+        gZenViewSplitter.containerForCommand(event)
+      ),
+    cmd_zenSplitViewAddPaneBefore: event =>
+      gZenViewSplitter.addSplitPane(
+        gZenViewSplitter.containerForCommand(event),
+        "before"
+      ),
+    cmd_zenSplitViewAddPaneAfter: event =>
+      gZenViewSplitter.addSplitPane(
+        gZenViewSplitter.containerForCommand(event),
+        "after"
+      ),
+    cmd_zenSplitViewMovePaneBefore: event =>
+      gZenViewSplitter.moveSplitPane(
+        gZenViewSplitter.containerForCommand(event),
+        -1
+      ),
+    cmd_zenSplitViewMovePaneAfter: event =>
+      gZenViewSplitter.moveSplitPane(
+        gZenViewSplitter.containerForCommand(event),
+        1
+      ),
+    cmd_zenSplitViewToggleOrientation: event =>
+      gZenViewSplitter.toggleSplitOrientation(
+        gZenViewSplitter.containerForCommand(event)
+      ),
     cmd_zenSplitViewContextMenu: () => gZenViewSplitter.contextSplitTabs(),
     cmd_zenCtxShareSplitView: () => gZenViewSplitter.contextShareSplitView(),
     cmd_zenSplitViewLinkInNewTab: () => gZenViewSplitter.splitLinkInNewTab(),
@@ -79,8 +127,6 @@
     cmd_zenPinnedTabReset: () =>
       gZenPinnedTabManager.resetPinnedTab(gBrowser.selectedTab),
     cmd_zenPinnedTabResetNoTab: () => gZenPinnedTabManager.resetPinnedTab(),
-    cmd_zenReplacePinnedUrlWithCurrent: () =>
-      gZenPinnedTabManager.replacePinnedUrlWithCurrent(),
     cmd_zenEditPinnedUrl: () => gZenPinnedTabManager.editPinnedUrl(),
     cmd_contextZenAddToEssentials: () => gZenPinnedTabManager.addToEssentials(),
     cmd_contextZenRemoveFromEssentials: () =>
@@ -100,13 +146,6 @@
     },
 
     // Tabs
-    cmd_zenDuplicateTab: () => {
-      const selectedTabs = gBrowser.selectedTabs;
-      let insertAt = selectedTabs.at(-1).index + 1;
-      for (const tab of selectedTabs) {
-        gBrowser.duplicateTab(tab, true, { tabIndex: insertAt++ });
-      }
-    },
     cmd_zenCopyCurrentURL: () => gZenCommonActions.copyCurrentURLToClipboard(),
     cmd_zenCopyCurrentURLMarkdown: () =>
       gZenCommonActions.copyCurrentURLAsMarkdownToClipboard(),
@@ -123,6 +162,17 @@
     cmd_zenOpenZenThemePicker: event => gZenThemePicker.openThemePicker(event),
     cmd_zenNewNavigatorUnsynced: () =>
       OpenBrowserWindow({ zenSyncedWindow: false }),
+    cmd_zenNewLittleWindow: () =>
+      lazy.ZenLittleWindow.open({
+        openerWindow: IS_BROWSER_WINDOW ? window : undefined,
+      }),
+    cmd_zenExpand: () => {
+      if (window.gZenLittleWindow) {
+        window.gZenLittleWindow.openInSpace();
+      } else {
+        gZenGlanceManager.fullyOpenGlance();
+      }
+    },
     cmd_zenToggleLibrary: () => lazy.ZenLibrary.toggle(),
   };
 
@@ -131,6 +181,9 @@
       return;
     }
     const id = event.target.id;
+    if (!IS_BROWSER_WINDOW && !NON_BROWSER_WINDOW_COMMANDS.has(id)) {
+      return;
+    }
     const handler = ZEN_COMMANDS[id];
     if (handler) {
       handler(event);
@@ -149,7 +202,11 @@
     "command",
     event => {
       const tab = ZEN_LIBRARY_TARGETS[event.target.id];
-      if (!tab || !Services.prefs.getBoolPref("zen.library.enabled")) {
+      if (
+        !tab ||
+        !IS_BROWSER_WINDOW ||
+        !Services.prefs.getBoolPref("zen.library.enabled")
+      ) {
         return;
       }
       event.stopPropagation();

@@ -1,6 +1,22 @@
 # Bases de los parches de engine
 
-`surfer.json` fija el producto base en Firefox `158.0.1` (`candidateBuild: 1`).
+## Zen 1.26b y Firefox 162.0
+
+La [etiqueta estable 1.26b](https://github.com/zen-browser/desktop/releases/tag/1.26b)
+corresponde a `a9b6d24f890de22ec0ea6b547d278431a2c02ed1`. La integración
+parte de Umbral `5192260cf`, cuya base común con Zen es `1.23.4b`.
+`surfer.json` selecciona Firefox 162.0 (build 1). La importación en un árbol
+nuevo con la marca `release` aplicó los 311 parches Git. Los parches de marca
+y de actualización se aplican después de la preparación interna de Surfer.
+
+Firefox 162 eliminó los antiguos archivos `search.js`, `privacy.js` y
+`privacy.inc.xhtml` de Preferencias. El código de SearXNG se carga desde
+`zen-settings.js` junto con la configuración de IA local. Los controles de
+contraseñas se integran en `config/passwords-autofill.mjs`.
+
+## Historial de Firefox 158.0.1
+
+`surfer.json` fijaba el producto base en Firefox `158.0.1` (`candidateBuild: 1`).
 El árbol fuente limpio correspondiente está representado en el repositorio de
 engine por el commit `3d098c88f09123d85d962d59e6c3e4a6aada214f`, titulado
 `Firefox 158.0.1`.

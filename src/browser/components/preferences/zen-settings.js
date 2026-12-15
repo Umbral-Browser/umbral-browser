@@ -5,14 +5,7 @@
 
 const { nsZenMultiWindowFeature } = ChromeUtils.importESModule(
   "chrome://browser/content/zen-components/ZenCommonUtils.mjs",
-  { global: "current" },
-);
-
-const { nsKeyShortcutModifiers } = ChromeUtils.importESModule(
-  "chrome://browser/content/zen-components/ZenKeyboardShortcuts.mjs",
-  {
-    global: "current",
-  },
+  { global: "current" }
 );
 
 var gZenMarketplaceManager = {
@@ -20,9 +13,8 @@ var gZenMarketplaceManager = {
     if (Services.prefs.getBoolPref("zen.themes.disable-all", true)) {
       return;
     }
-
     const checkForUpdates = document.getElementById(
-      "zenThemeMarketplaceCheckForUpdates",
+      "zenThemeMarketplaceCheckForUpdates"
     );
     const header = document.getElementById("zenMarketplaceHeader");
 
@@ -50,12 +42,12 @@ var gZenMarketplaceManager = {
       () => {
         Services.prefs.removeObserver(gZenMods.updatePref, this);
       },
-      { once: true },
+      { once: true }
     );
 
     await this._buildModsList();
 
-    const checkForUpdateClick = (event) => {
+    const checkForUpdateClick = event => {
       if (event.target === checkForUpdates) {
         event.preventDefault();
 
@@ -67,15 +59,15 @@ var gZenMarketplaceManager = {
 
     document.addEventListener(
       "ZenModsMarketplace:CheckForUpdatesFinished",
-      (event) => {
+      event => {
         checkForUpdates.disabled = false;
 
         const updates = event.detail.updates;
         const success = document.getElementById(
-          "zenThemeMarketplaceUpdatesSuccess",
+          "zenThemeMarketplaceUpdatesSuccess"
         );
         const error = document.getElementById(
-          "zenThemeMarketplaceUpdatesFailure",
+          "zenThemeMarketplaceUpdatesFailure"
         );
 
         if (updates) {
@@ -85,7 +77,7 @@ var gZenMarketplaceManager = {
           success.hidden = true;
           error.hidden = false;
         }
-      },
+      }
     );
 
     window.addEventListener("unload", () => {
@@ -93,7 +85,7 @@ var gZenMarketplaceManager = {
 
       document.removeEventListener(
         "ZenModsMarketplace:CheckForUpdatesFinished",
-        this,
+        this
       );
       document.removeEventListener("ZenCheckForModUpdates", this);
 
@@ -120,7 +112,7 @@ var gZenMarketplaceManager = {
   _initDisableAll() {
     const areModsDisabled = Services.prefs.getBoolPref(
       "zen.themes.disable-all",
-      false,
+      false
     );
     const browser = nsZenMultiWindowFeature.currentBrowser;
     const mozToggle = document.createElement("moz-toggle");
@@ -131,17 +123,17 @@ var gZenMarketplaceManager = {
 
     browser.document.l10n.setAttributes(
       mozToggle,
-      `zen-theme-disable-all-${!areModsDisabled ? "enabled" : "disabled"}`,
+      `zen-theme-disable-all-${!areModsDisabled ? "enabled" : "disabled"}`
     );
 
-    mozToggle.addEventListener("toggle", async (event) => {
+    mozToggle.addEventListener("toggle", async event => {
       const { pressed = false } = event.target || {};
 
       this.modsList.style.display = pressed ? "" : "none";
       Services.prefs.setBoolPref("zen.themes.disable-all", !pressed);
       browser.document.l10n.setAttributes(
         mozToggle,
-        `zen-theme-disable-all-${pressed ? "enabled" : "disabled"}`,
+        `zen-theme-disable-all-${pressed ? "enabled" : "disabled"}`
       );
     });
 
@@ -195,10 +187,10 @@ var gZenMarketplaceManager = {
 
   async _importThemes() {
     const errorBox = document.getElementById(
-      "zenThemeMarketplaceImportFailure",
+      "zenThemeMarketplaceImportFailure"
     );
     const successBox = document.getElementById(
-      "zenThemeMarketplaceImportSuccess",
+      "zenThemeMarketplaceImportSuccess"
     );
 
     successBox.hidden = true;
@@ -214,8 +206,8 @@ var gZenMarketplaceManager = {
 
     let timeout;
 
-    const filePromise = new Promise((resolve) => {
-      input.addEventListener("change", (event) => {
+    const filePromise = new Promise(resolve => {
+      input.addEventListener("change", event => {
         if (timeout) {
           clearTimeout(timeout);
         }
@@ -226,7 +218,7 @@ var gZenMarketplaceManager = {
 
       timeout = setTimeout(() => {
         console.warn(
-          "[ZenSettings:ZenMods]: Import timeout reached, aborting.",
+          "[ZenSettings:ZenMods]: Import timeout reached, aborting."
         );
         resolve(null);
       }, 60000);
@@ -257,7 +249,7 @@ var gZenMarketplaceManager = {
     } catch (error) {
       console.error(
         "[ZenSettings:ZenMods]: Error while importing mods:",
-        error,
+        error
       );
       errorBox.hidden = false;
     }
@@ -269,10 +261,10 @@ var gZenMarketplaceManager = {
 
   async _exportThemes() {
     const errorBox = document.getElementById(
-      "zenThemeMarketplaceExportFailure",
+      "zenThemeMarketplaceExportFailure"
     );
     const successBox = document.getElementById(
-      "zenThemeMarketplaceExportSuccess",
+      "zenThemeMarketplaceExportSuccess"
     );
 
     successBox.hidden = true;
@@ -288,14 +280,14 @@ var gZenMarketplaceManager = {
       fp.init(
         window.browsingContext,
         "Export Zen Mods",
-        nsIFilePicker.modeSave,
+        nsIFilePicker.modeSave
       );
       fp.defaultString = "zen-mods-export";
       fp.defaultExtension = "json";
       fp.appendFilter("JSON Files", "*.json");
       fp.appendFilters(nsIFilePicker.filterAll);
 
-      const result = await new Promise((resolve) => {
+      const result = await new Promise(resolve => {
         fp.open(resolve);
       });
 
@@ -310,7 +302,7 @@ var gZenMarketplaceManager = {
     } catch (error) {
       console.error(
         "[ZenSettings:ZenMods]: Error while exporting mods:",
-        error,
+        error
       );
       errorBox.hidden = false;
     }
@@ -331,7 +323,7 @@ var gZenMarketplaceManager = {
     const modList = document.createElement("div");
 
     for (const mod of Object.values(mods).sort((a, b) =>
-      a.name.localeCompare(b.name),
+      a.name.localeCompare(b.name)
     )) {
       const sanitizedName = gZenMods.sanitizeModName(mod.name);
       const isModEnabled = mod.enabled === undefined || mod.enabled;
@@ -355,7 +347,7 @@ var gZenMarketplaceManager = {
 
       const base = fragment.querySelector(".zenThemeMarketplaceItem");
       const baseHeader = fragment.querySelector(
-        "#zenThemeMarketplaceItemContentHeader",
+        "#zenThemeMarketplaceItemContentHeader"
       );
 
       const dialog = document.createElement("dialog");
@@ -374,13 +366,13 @@ var gZenMarketplaceManager = {
         "zen-theme-marketplace-theme-header-title",
         {
           name: sanitizedName,
-        },
+        }
       );
       headerTitle.className = "zenThemeMarketplaceItemTitle";
       closeButton.id = `${sanitizedName}-modal-close`;
       browser.document.l10n.setAttributes(
         closeButton,
-        "zen-theme-marketplace-close-modal",
+        "zen-theme-marketplace-close-modal"
       );
       contentDiv.id = `${sanitizedName}-preferences-content`;
       contentDiv.className = "zenThemeMarketplaceItemPreferenceDialogContent";
@@ -389,7 +381,7 @@ var gZenMarketplaceManager = {
       mozToggle.pressed = isModEnabled;
       browser.document.l10n.setAttributes(
         mozToggle,
-        `zen-theme-marketplace-toggle-${isModEnabled ? "enabled" : "disabled"}-button`,
+        `zen-theme-marketplace-toggle-${isModEnabled ? "enabled" : "disabled"}-button`
       );
 
       baseHeader.appendChild(mozToggle);
@@ -406,7 +398,7 @@ var gZenMarketplaceManager = {
         dialog.close();
       });
 
-      mozToggle.addEventListener("toggle", async (event) => {
+      mozToggle.addEventListener("toggle", async event => {
         const modId = event.target
           .closest(".zenThemeMarketplaceItem")
           .querySelector(".zenThemeMarketplaceItemUninstallButton")
@@ -418,13 +410,13 @@ var gZenMarketplaceManager = {
 
           browser.document.l10n.setAttributes(
             mozToggle,
-            "zen-theme-marketplace-toggle-disabled-button",
+            "zen-theme-marketplace-toggle-disabled-button"
           );
 
           if (mod.preferences) {
             document
               .getElementById(
-                `zenThemeMarketplaceItemConfigureButton-${sanitizedName}`,
+                `zenThemeMarketplaceItemConfigureButton-${sanitizedName}`
               )
               .setAttribute("hidden", true);
           }
@@ -433,13 +425,13 @@ var gZenMarketplaceManager = {
 
           browser.document.l10n.setAttributes(
             mozToggle,
-            "zen-theme-marketplace-toggle-enabled-button",
+            "zen-theme-marketplace-toggle-enabled-button"
           );
 
           if (mod.preferences) {
             document
               .getElementById(
-                `zenThemeMarketplaceItemConfigureButton-${sanitizedName}`,
+                `zenThemeMarketplaceItemConfigureButton-${sanitizedName}`
               )
               .removeAttribute("hidden");
           }
@@ -453,11 +445,11 @@ var gZenMarketplaceManager = {
       fragment.querySelector(".zenThemeMarketplaceItemTitle").textContent =
         modName;
       fragment.querySelector(
-        ".zenThemeMarketplaceItemDescription",
+        ".zenThemeMarketplaceItemDescription"
       ).textContent = mod.description;
       fragment
         .querySelector(".zenThemeMarketplaceItemUninstallButton")
-        .addEventListener("click", async (event) => {
+        .addEventListener("click", async event => {
           const [msg] = await document.l10n.formatValues([
             { id: "zen-theme-marketplace-remove-confirmation" },
           ]);
@@ -471,7 +463,7 @@ var gZenMarketplaceManager = {
 
       if (mod.homepage) {
         const homepageButton = fragment.querySelector(
-          ".zenThemeMarketplaceItemHomepageButton",
+          ".zenThemeMarketplaceItemHomepageButton"
         );
         homepageButton.addEventListener("click", () => {
           // open the homepage url in a new tab
@@ -522,7 +514,7 @@ var gZenMarketplaceManager = {
 
               const savedValue = Services.prefs.getStringPref(
                 property,
-                defaultValue ?? "none",
+                defaultValue ?? "none"
               );
 
               menulist.setAttribute("value", savedValue);
@@ -537,7 +529,7 @@ var gZenMarketplaceManager = {
               } else {
                 browser.document.l10n.setAttributes(
                   defaultItem,
-                  "zen-theme-marketplace-dropdown-default-label",
+                  "zen-theme-marketplace-dropdown-default-label"
                 );
               }
 
@@ -549,7 +541,7 @@ var gZenMarketplaceManager = {
 
                 if (!["string", "number"].includes(valueType)) {
                   console.warn(
-                    `[ZenSettings:ZenMods]: Warning, invalid data type received (${valueType}), skipping.`,
+                    `[ZenSettings:ZenMods]: Warning, invalid data type received (${valueType}), skipping.`
                   );
                   continue;
                 }
@@ -582,7 +574,7 @@ var gZenMarketplaceManager = {
 
                 Services.prefs.setStringPref(
                   property,
-                  value === "none" ? "" : value,
+                  value === "none" ? "" : value
                 );
                 this._triggerBuildUpdateWithoutRebuild();
               });
@@ -591,7 +583,7 @@ var gZenMarketplaceManager = {
               nameLabel.setAttribute("flex", "1");
               nameLabel.setAttribute(
                 "class",
-                "zenThemeMarketplaceItemPreferenceLabel",
+                "zenThemeMarketplaceItemPreferenceLabel"
               );
               nameLabel.setAttribute("value", label);
               nameLabel.setAttribute("tooltiptext", property);
@@ -612,7 +604,7 @@ var gZenMarketplaceManager = {
               `);
 
               const checkboxElement = checkbox.querySelector(
-                ".zenThemeMarketplaceItemPreferenceCheckbox",
+                ".zenThemeMarketplaceItemPreferenceCheckbox"
               );
               checkboxElement.setAttribute("label", label);
               checkboxElement.setAttribute("tooltiptext", property);
@@ -623,9 +615,9 @@ var gZenMarketplaceManager = {
                 checkboxElement.setAttribute("checked", "true");
               }
 
-              checkboxElement.addEventListener("click", (event) => {
+              checkboxElement.addEventListener("click", event => {
                 const target = event.target.closest(
-                  ".zenThemeMarketplaceItemPreferenceCheckbox",
+                  ".zenThemeMarketplaceItemPreferenceCheckbox"
                 );
                 const key = target.getAttribute("zen-pref");
                 const checked = target.hasAttribute("checked");
@@ -651,7 +643,7 @@ var gZenMarketplaceManager = {
 
               const savedValue = Services.prefs.getStringPref(
                 property,
-                defaultValue ?? "",
+                defaultValue ?? ""
               );
               const sanitizedProperty = property?.replaceAll(/\./g, "-");
 
@@ -666,13 +658,13 @@ var gZenMarketplaceManager = {
               } else {
                 browser.document.l10n.setAttributes(
                   input,
-                  "zen-theme-marketplace-input-default-placeholder",
+                  "zen-theme-marketplace-input-default-placeholder"
                 );
               }
 
               input.addEventListener(
                 "change",
-                gZenMods.debounce((event) => {
+                gZenMods.debounce(event => {
                   const value = event.target.value;
 
                   Services.prefs.setStringPref(property, value);
@@ -687,14 +679,14 @@ var gZenMarketplaceManager = {
                       .querySelector(":root")
                       .style.setProperty(`--${sanitizedProperty}`, value);
                   }
-                }, 500),
+                }, 500)
               );
 
               const nameLabel = document.createXULElement("label");
               nameLabel.setAttribute("flex", "1");
               nameLabel.setAttribute(
                 "class",
-                "zenThemeMarketplaceItemPreferenceLabel",
+                "zenThemeMarketplaceItemPreferenceLabel"
               );
               nameLabel.setAttribute("value", label);
               nameLabel.setAttribute("tooltiptext", property);
@@ -709,7 +701,7 @@ var gZenMarketplaceManager = {
 
             default:
               console.warn(
-                `[ZenSettings:ZenMods]: Warning, unknown preference type received (${type}), skipping.`,
+                `[ZenSettings:ZenMods]: Warning, unknown preference type received (${type}), skipping.`
               );
               continue;
           }
@@ -724,79 +716,19 @@ var gZenMarketplaceManager = {
   },
 };
 
-const kZenExtendedSidebar = "zen.view.sidebar-expanded";
-const kZenSingleToolbar = "zen.view.use-single-toolbar";
-
-var gZenLooksAndFeel = {
-  init() {
-    if (this.__hasInitialized) {
-      return;
-    }
-    this.__hasInitialized = true;
-    gZenMarketplaceManager.init();
-    for (const pref of [kZenExtendedSidebar, kZenSingleToolbar]) {
-      Services.prefs.addObserver(pref, this);
-    }
-    window.addEventListener("unload", () => {
-      for (const pref of [kZenExtendedSidebar, kZenSingleToolbar]) {
-        Services.prefs.removeObserver(pref, this);
-      }
-    });
-    this.applySidebarLayout();
-  },
-
-  observe() {
-    this.applySidebarLayout();
-  },
-
-  applySidebarLayout() {
-    const isSingleToolbar = Services.prefs.getBoolPref(kZenSingleToolbar);
-    const isExtendedSidebar = Services.prefs.getBoolPref(kZenExtendedSidebar);
-    for (const layout of document.getElementById("zenLayoutList").children) {
-      layout.classList.remove("selected");
-      if (layout.getAttribute("layout") == "single" && isSingleToolbar) {
-        layout.classList.add("selected");
-      } else if (
-        layout.getAttribute("layout") == "multiple" &&
-        !isSingleToolbar &&
-        isExtendedSidebar
-      ) {
-        layout.classList.add("selected");
-      } else if (
-        layout.getAttribute("layout") == "collapsed" &&
-        !isExtendedSidebar
-      ) {
-        layout.classList.add("selected");
-      }
-    }
-    if (this.__hasInitializedLayout) {
-      return;
-    }
-    this.__hasInitializedLayout = true;
-    for (const layout of document.getElementById("zenLayoutList").children) {
-      layout.addEventListener("click", () => {
-        if (layout.hasAttribute("disabled")) {
-          return;
-        }
-
-        for (const el of document.getElementById("zenLayoutList").children) {
-          el.classList.remove("selected");
-        }
-
-        layout.classList.add("selected");
-
-        Services.prefs.setBoolPref(
-          kZenExtendedSidebar,
-          layout.getAttribute("layout") != "collapsed",
-        );
-        Services.prefs.setBoolPref(
-          kZenSingleToolbar,
-          layout.getAttribute("layout") == "single",
-        );
-      });
-    }
-  },
-};
+{
+  const zenSettingsButton = document.getElementById("category-zen-settings");
+  zenSettingsButton.addEventListener(
+    "click",
+    event => {
+      event.stopPropagation();
+      ChromeUtils.importESModule(
+        "resource:///modules/zen/settings/ZenSettings.sys.mjs"
+      ).ZenSettings.open();
+    },
+    true
+  );
+}
 
 var gUmbralAISettings = {
   init() {
@@ -915,601 +847,243 @@ var gUmbralAISettings = {
   },
 };
 
-var gZenWorkspacesSettings = {
+
+/**
+ * User-initiated SearXNG installation. The only network request here is made
+ * after the user presses Add / update; the search provider itself never gets
+ * suggestions or text typed before submission.
+ */
+const UmbralSearxng = {
+  ID_PREF: "umbral.search.searxng.engineId",
+  URL_PREF: "umbral.search.searxng.openSearchUrl",
+  pendingHTTPURL: "",
+  pendingRemove: false,
+  initialized: false,
+
   init() {
-    var tabsUnloaderPrefListener = {
-      async observe() {
-        let buttonIndex = await confirmRestartPrompt(true, 1, true, true);
-        if (buttonIndex == CONFIRM_RESTART_PROMPT_RESTART_NOW) {
-          Services.startup.quit(
-            Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart,
+    if (this.initialized) {
+      return;
+    }
+    this.input = document.getElementById("umbralSearxngUrl");
+    this.addButton = document.getElementById("umbralSearxngAdd");
+    this.removeButton = document.getElementById("umbralSearxngRemove");
+    this.status = document.getElementById("umbralSearxngStatus");
+    if (!this.input || !this.addButton || !this.removeButton || !this.status) {
+      return;
+    }
+    this.initialized = true;
+
+    this.input.value = Services.prefs.getStringPref(this.URL_PREF, "");
+    this.input.addEventListener("input", () => {
+      this.pendingHTTPURL = "";
+      this.pendingRemove = false;
+    });
+    this.updateControls();
+    this.addButton.addEventListener("click", () => this.addOrUpdate());
+    this.removeButton.addEventListener("click", () => this.remove());
+  },
+
+  get searchService() {
+    return ChromeUtils.importESModule(
+      "moz-src:///toolkit/components/search/SearchService.sys.mjs"
+    ).SearchService;
+  },
+
+  setStatus(messageId, args = undefined) {
+    document.l10n.setAttributes(this.status, messageId, args);
+  },
+
+  updateControls() {
+    const id = Services.prefs.getStringPref(this.ID_PREF, "");
+    this.removeButton.disabled = !id;
+    this.addButton.disabled = false;
+  },
+
+  validateInput(value) {
+    let url;
+    try {
+      url = new URL(value.trim());
+    } catch {
+      throw new Error("invalid-url");
+    }
+    if (
+      !["https:", "http:"].includes(url.protocol) ||
+      !url.hostname ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    ) {
+      throw new Error("invalid-url");
+    }
+    const localHost =
+      url.hostname === "localhost" ||
+      url.hostname.endsWith(".localhost") ||
+      url.hostname === "127.0.0.1" ||
+      url.hostname === "[::1]";
+    return { url, localHost };
+  },
+
+  descriptorURL(url) {
+    if (/\/opensearch\.xml$/i.test(url.pathname)) {
+      url.searchParams.set("autocomplete", "");
+      return url.href;
+    }
+    const endpoint = new URL(url.href);
+    endpoint.pathname = `${endpoint.pathname.replace(/\/$/, "")}/opensearch.xml`;
+    endpoint.searchParams.set("autocomplete", "");
+    return endpoint.href;
+  },
+
+  async addOrUpdate() {
+    let parsed;
+    let location;
+    try {
+      parsed = this.validateInput(this.input.value);
+      if (parsed.url.protocol === "http:") {
+        if (this.pendingHTTPURL !== parsed.url.href) {
+          this.pendingHTTPURL = parsed.url.href;
+          this.setStatus(
+            parsed.localHost
+              ? "zen-searxng-http-local-confirm"
+              : "zen-searxng-http-confirm"
           );
+          return;
         }
-      },
-    };
+      }
+      this.pendingHTTPURL = "";
+      location = this.descriptorURL(parsed.url);
+      this.setStatus("zen-searxng-checking");
+      await this.replaceEngine(location);
+      this.setStatus("zen-searxng-added");
+    } catch (error) {
+      console.error("Umbral SearXNG setup failed", error);
+      this.setStatus(
+        error.message === "invalid-url"
+          ? "zen-searxng-invalid-url"
+          : "zen-searxng-error"
+      );
+    }
+    this.updateControls();
+  },
 
-    let toggleZenCycleByAttrWarning = {
-      observe() {
-        const warning = document.getElementById(
-          "zenTabsCycleByAttributeWarning",
-        );
-        warning.hidden = !(
-          Services.prefs.getBoolPref(
-            "zen.tabs.ctrl-tab.ignore-essential-tabs",
-            false,
-          ) &&
-          Services.prefs.getBoolPref(
-            "browser.ctrlTab.sortByRecentlyUsed",
-            false,
-          )
-        );
-      },
-    };
+  async replaceEngine(location) {
+    const service = this.searchService;
+    await service.init();
+    const oldId = Services.prefs.getStringPref(this.ID_PREF, "");
+    const oldEngine = oldId ? service.getEngineById(oldId) : null;
+    const oldURL = Services.prefs.getStringPref(this.URL_PREF, "");
+    const oldIsDefault = oldEngine === service.defaultEngine;
+    const oldIsPrivateDefault =
+      oldEngine && oldEngine === service.defaultPrivateEngine;
+    let engine;
+    let oldRemoved = false;
+    try {
+      if (oldEngine) {
+        await service.removeEngine(oldEngine, service.CHANGE_REASON.USER);
+        oldRemoved = true;
+      }
+      engine = await service.addOpenSearchEngine(location, null, null);
+      const searchURL = engine.getURLOfType("text/html");
+      let targetURL;
+      try {
+        targetURL = searchURL?.template
+          ? new URL(
+              searchURL.template.replaceAll("{searchTerms}", "test"),
+              location
+            )
+          : null;
+      } catch {
+        targetURL = null;
+      }
+      if (!targetURL || targetURL.origin !== new URL(location).origin) {
+        throw new Error("incompatible-descriptor");
+      }
+      if (engine.getURLOfType("application/x-suggestions+json")) {
+        throw new Error("suggestions-present");
+      }
+      if (oldIsDefault) {
+        await service.setDefault(engine, service.CHANGE_REASON.USER);
+      }
+      if (oldIsPrivateDefault) {
+        await service.setDefaultPrivate(engine, service.CHANGE_REASON.USER);
+      }
+      Services.prefs.setStringPref(this.ID_PREF, engine.id);
+      Services.prefs.setStringPref(this.URL_PREF, location);
+      this.input.value = location.replace(/\/opensearch\.xml\?.*$/, "");
+    } catch (error) {
+      if (engine) {
+        try {
+          await service.removeEngine(engine, service.CHANGE_REASON.USER);
+        } catch (removeError) {
+          console.error("Could not remove rejected SearXNG engine", removeError);
+        }
+      }
+      if (oldRemoved && oldURL) {
+        try {
+          const restored = await service.addOpenSearchEngine(oldURL, null, null);
+          if (oldIsDefault) {
+            await service.setDefault(restored, service.CHANGE_REASON.USER);
+          }
+          if (oldIsPrivateDefault) {
+            await service.setDefaultPrivate(restored, service.CHANGE_REASON.USER);
+          }
+          Services.prefs.setStringPref(this.ID_PREF, restored.id);
+        } catch (restoreError) {
+          console.error("Could not restore previous SearXNG engine", restoreError);
+        }
+      }
+      throw error;
+    }
+  },
 
-    toggleZenCycleByAttrWarning.observe(); // call it once on initial load
-
-    Services.prefs.addObserver("zen.glance.enabled", tabsUnloaderPrefListener); // We can use the same listener for both prefs
-    Services.prefs.addObserver(
-      "zen.workspaces.separate-essentials",
-      tabsUnloaderPrefListener,
-    );
-    Services.prefs.addObserver(
-      "zen.window-sync.sync-only-pinned-tabs",
-      tabsUnloaderPrefListener,
-    );
-    Services.prefs.addObserver(
-      "zen.tabs.ctrl-tab.ignore-essential-tabs",
-      toggleZenCycleByAttrWarning,
-    );
-    Services.prefs.addObserver(
-      "browser.ctrlTab.sortByRecentlyUsed",
-      toggleZenCycleByAttrWarning,
-    );
-    window.addEventListener("unload", () => {
-      Services.prefs.removeObserver(
-        "zen.glance.enabled",
-        tabsUnloaderPrefListener,
+  async remove() {
+    const service = this.searchService;
+    await service.init();
+    const id = Services.prefs.getStringPref(this.ID_PREF, "");
+    const engine = id ? service.getEngineById(id) : null;
+    if (!engine) {
+      Services.prefs.clearUserPref(this.ID_PREF);
+      Services.prefs.clearUserPref(this.URL_PREF);
+      this.updateControls();
+      return;
+    }
+    const isDefault = engine === service.defaultEngine;
+    const isPrivateDefault = engine === service.defaultPrivateEngine;
+    const fallback = service.getEngineById("ddg");
+    if ((isDefault || isPrivateDefault) && !fallback) {
+      this.setStatus("zen-searxng-no-fallback");
+      return;
+    }
+    if (!this.pendingRemove) {
+      this.pendingRemove = true;
+      this.setStatus(
+        isDefault || isPrivateDefault
+          ? "zen-searxng-remove-active"
+          : "zen-searxng-remove-confirm"
       );
-      Services.prefs.removeObserver(
-        "zen.workspaces.separate-essentials",
-        tabsUnloaderPrefListener,
-      );
-      Services.prefs.removeObserver(
-        "zen.window-sync.sync-only-pinned-tabs",
-        tabsUnloaderPrefListener,
-      );
-      Services.prefs.removeObserver(
-        "zen.tabs.ctrl-tab.ignore-essential-tabs",
-        toggleZenCycleByAttrWarning,
-      );
-      Services.prefs.removeObserver(
-        "browser.ctrlTab.sortByRecentlyUsed",
-        toggleZenCycleByAttrWarning,
-      );
-    });
+      return;
+    }
+    this.pendingRemove = false;
+    await service.removeEngine(engine, service.CHANGE_REASON.USER);
+    if (isDefault) {
+      await service.setDefault(fallback, service.CHANGE_REASON.USER);
+    }
+    if (isPrivateDefault) {
+      await service.setDefaultPrivate(fallback, service.CHANGE_REASON.USER);
+    }
+    Services.prefs.clearUserPref(this.ID_PREF);
+    Services.prefs.clearUserPref(this.URL_PREF);
+    this.input.value = "";
+    this.setStatus("zen-searxng-removed");
+    this.updateControls();
   },
 };
 
-const ZEN_CKS_CLASS_BASE = "zenCKSOption";
-const ZEN_CKS_INPUT_FIELD_CLASS = `${ZEN_CKS_CLASS_BASE}-input`;
-const ZEN_CKS_LABEL_CLASS = `${ZEN_CKS_CLASS_BASE}-label`;
-const ZEN_CKS_WRAPPER_ID = `${ZEN_CKS_CLASS_BASE}-wrapper`;
-const ZEN_CKS_GROUP_PREFIX = `${ZEN_CKS_CLASS_BASE}-group`;
-const KEYBIND_ATTRIBUTE_KEY = "key";
-
-const zenMissingKeyboardShortcutL10n = {
-  key_quickRestart: "zen-key-quick-restart",
-  key_delete: "zen-key-delete",
-  goBackKb: "zen-key-go-back",
-  goForwardKb: "zen-key-go-forward",
-  key_enterFullScreen: "zen-key-enter-full-screen",
-  key_exitFullScreen: "zen-key-exit-full-screen",
-  key_aboutProcesses: "zen-key-about-processes",
-  key_sanitize: "zen-key-sanitize",
-  key_wrCaptureCmd: "zen-key-wr-capture-cmd",
-  key_wrToggleCaptureSequenceCmd: "zen-key-wr-toggle-capture-sequence-cmd",
-  key_undoCloseWindow: "zen-key-undo-close-window",
-
-  "zen-glance-expand": "zen-glance-expand",
-
-  key_selectTab1: "zen-key-select-tab-1",
-  key_selectTab2: "zen-key-select-tab-2",
-  key_selectTab3: "zen-key-select-tab-3",
-  key_selectTab4: "zen-key-select-tab-4",
-  key_selectTab5: "zen-key-select-tab-5",
-  key_selectTab6: "zen-key-select-tab-6",
-  key_selectTab7: "zen-key-select-tab-7",
-  key_selectTab8: "zen-key-select-tab-8",
-  key_selectLastTab: "zen-key-select-tab-last",
-  key_duplicateTab: "customkeys-file-duplicate-tab",
-
-  key_showAllTabs: "zen-key-show-all-tabs",
-  key_gotoHistory: "zen-key-goto-history",
-
-  goHome: "zen-key-go-home",
-  key_redo: "zen-key-redo",
-
-  key_inspectorMac: "zen-key-inspector-mac",
-  key_findSelection: "zen-key-find-selection",
-  key_findPrevious2: "zen-search-find-again-shortcut-prev-alt",
-
-  // Devtools
-  key_toggleToolbox: "zen-devtools-toggle-shortcut",
-  key_browserToolbox: "zen-devtools-toggle-browser-toolbox-shortcut",
-  key_browserConsole: "zen-devtools-toggle-browser-console-shortcut",
-  key_responsiveDesignMode:
-    "zen-devtools-toggle-responsive-design-mode-shortcut",
-  key_inspector: "zen-devtools-toggle-inspector-shortcut",
-  key_webconsole: "zen-devtools-toggle-web-console-shortcut",
-  key_jsdebugger: "zen-devtools-toggle-js-debugger-shortcut",
-  key_netmonitor: "zen-devtools-toggle-net-monitor-shortcut",
-  key_styleeditor: "zen-devtools-toggle-style-editor-shortcut",
-  key_performance: "zen-devtools-toggle-performance-shortcut",
-  key_storage: "zen-devtools-toggle-storage-shortcut",
-  key_dom: "zen-devtools-toggle-dom-shortcut",
-  key_accessibility: "zen-devtools-toggle-accessibility-shortcut",
-};
-
-var zenIgnoreKeyboardShortcutIDs = [
-  "key_enterFullScreen_old",
-  "key_enterFullScreen_compat",
-  "key_exitFullScreen_old",
-  "key_exitFullScreen_compat",
-  "key_duplicateTab",
-  "key_addTabSplitView",
-  "key_separateTabSplitView",
-  "viewOpenTabsSidebarKb",
-];
-
-var zenIgnoreKeyboardShortcutL10n = [
-  "zen-full-zoom-reduce-shortcut-alt-b",
-  "zen-full-zoom-reduce-shortcut-alt-a",
-];
-
-var gZenCKSSettings = {
-  async init() {
-    await this._initializeCKS();
-    if (this.__hasInitialized) {
-      return;
-    }
-    this.__hasInitialized = true;
-    this._currentActionID = null;
-    this._initializeEvents();
-    window.addEventListener("unload", () => {
-      this.__hasInitialized = false;
-      document.getElementById(ZEN_CKS_WRAPPER_ID).innerHTML = "";
-    });
-  },
-
-  _initializeEvents() {
-    const resetAllListener = this.resetAllShortcuts.bind(this);
-    const handleKeyDown = this._handleKeyDown.bind(this);
-    window.addEventListener("keydown", handleKeyDown);
-    const button = document.getElementById("zenCKSResetButton");
-    button.addEventListener("click", resetAllListener);
-    window.addEventListener("unload", () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      button.removeEventListener("click", resetAllListener);
-    });
-  },
-
-  async resetAllShortcuts() {
-    let buttonIndex = await confirmRestartPrompt(true, 1, true, false);
-    if (buttonIndex == CONFIRM_RESTART_PROMPT_RESTART_NOW) {
-      await gZenKeyboardShortcutsManager.resetAllShortcuts();
-      Services.startup.quit(
-        Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart,
-      );
-    }
-  },
-
-  async _initializeCKS() {
-    let wrapper = document.getElementById(ZEN_CKS_WRAPPER_ID);
-    wrapper.innerHTML = "";
-
-    let shortcuts = await gZenKeyboardShortcutsManager.getModifiableShortcuts();
-
-    if (!shortcuts) {
-      throw Error("No shortcuts defined!");
-    }
-
-    // Generate section per each group
-    for (let group of VALID_SHORTCUT_GROUPS) {
-      let groupClass = `${ZEN_CKS_GROUP_PREFIX}-${group}`;
-      if (!wrapper.querySelector(`[data-group="${groupClass}"]`)) {
-        let groupElem = document.createElement("h2");
-        groupElem.setAttribute("data-group", groupClass);
-        document.l10n.setAttributes(groupElem, groupClass);
-        wrapper.appendChild(groupElem);
-      }
-    }
-
-    for (let shortcut of shortcuts) {
-      const keyID = shortcut.getID();
-      const action = shortcut.getAction();
-      const l10nID = shortcut.getL10NID();
-      const group = shortcut.getGroup();
-      const keyInString = shortcut.toDisplayString();
-
-      const labelValue = zenMissingKeyboardShortcutL10n[keyID] ?? l10nID;
-
-      if (
-        zenIgnoreKeyboardShortcutIDs.includes(keyID) ||
-        zenIgnoreKeyboardShortcutL10n.includes(labelValue) ||
-        shortcut.shouldBeEmpty
-      ) {
-        continue;
-      }
-
-      let fragment = window.MozXULElement.parseXULToFragment(`
-        <hbox class="${ZEN_CKS_CLASS_BASE}">
-          <label class="${ZEN_CKS_LABEL_CLASS}" for="${ZEN_CKS_CLASS_BASE}-${keyID}"></label>
-          <vbox flex="1">
-            <html:input readonly="1" class="${ZEN_CKS_INPUT_FIELD_CLASS}" id="${ZEN_CKS_INPUT_FIELD_CLASS}-${keyID}" />
-          </vbox>
-        </hbox>
-      `);
-
-      const label = fragment.querySelector(`.${ZEN_CKS_LABEL_CLASS}`);
-      if (!labelValue) {
-        label.textContent = action; // Just in case
-      } else {
-        document.l10n.setAttributes(label, labelValue);
-      }
-
-      let input = fragment.querySelector(`.${ZEN_CKS_INPUT_FIELD_CLASS}`);
-      if (keyInString && !shortcut.isEmpty()) {
-        input.value = keyInString;
-      } else {
-        this._resetShortcut(input);
-      }
-
-      input.setAttribute(KEYBIND_ATTRIBUTE_KEY, keyID);
-      input.setAttribute("data-group", group);
-      input.setAttribute("data-id", keyID);
-
-      input.addEventListener("focus", (event) => {
-        this._currentActionID = event.target.getAttribute("data-id");
-        event.target.classList.add(`${ZEN_CKS_INPUT_FIELD_CLASS}-editing`);
-        this._hasSafed = true;
-      });
-
-      input.addEventListener("editDone", (event) => {
-        const target = event.target;
-        target.classList.add(`${ZEN_CKS_INPUT_FIELD_CLASS}-editing`);
-      });
-
-      input.addEventListener("blur", (event) => {
-        this._currentActionID = null;
-        const target = event.target;
-        target.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-editing`);
-        if (!this._hasSafed) {
-          target.classList.add(`${ZEN_CKS_INPUT_FIELD_CLASS}-unsafed`);
-          if (!target.nextElementSibling) {
-            target.after(
-              window.MozXULElement.parseXULToFragment(`
-              <label class="${ZEN_CKS_CLASS_BASE}-unsafed" data-l10n-id="zen-key-unsaved"></label>
-            `),
-            );
-            target.value = "Not set";
-          }
-        } else {
-          target.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-unsafed`);
-          const sibling = target.nextElementSibling;
-          if (
-            sibling &&
-            sibling.classList.contains(`${ZEN_CKS_CLASS_BASE}-unsafed`)
-          ) {
-            sibling.remove();
-          }
-        }
-        if (target.classList.contains(`${ZEN_CKS_INPUT_FIELD_CLASS}-not-set`)) {
-          target.label = "Not set";
-        }
-      });
-
-      const groupElem = wrapper.querySelector(
-        `[data-group="${ZEN_CKS_GROUP_PREFIX}-${group}"]`,
-      );
-      groupElem.after(fragment);
-    }
-  },
-
-  async _resetShortcut(input) {
-    input.value = "Not set";
-    input.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-invalid`);
-    input.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-editing`);
-    input.classList.add(`${ZEN_CKS_INPUT_FIELD_CLASS}-not-set`);
-
-    if (this._currentActionID) {
-      this._editDone();
-      await gZenKeyboardShortcutsManager.setShortcut(
-        this._currentActionID,
-        null,
-        null,
-      );
-    }
-  },
-
-  _editDone(shortcut, modifiers) {
-    // Check if we have a valid key
-    if (!shortcut || !modifiers) {
-      return;
-    }
-    gZenKeyboardShortcutsManager.setShortcut(
-      this._currentActionID,
-      shortcut,
-      modifiers,
-    );
-    this._currentActionID = null;
-  },
-
-  //TODO Check for duplicates
-  async _handleKeyDown(event) {
-    if (!this._currentActionID || document.hidden) {
-      return;
-    }
-
-    event.preventDefault();
-
-    let input = document.querySelector(
-      `.${ZEN_CKS_INPUT_FIELD_CLASS}[${KEYBIND_ATTRIBUTE_KEY}="${this._currentActionID}"]`,
-    );
-    const modifiers = new nsKeyShortcutModifiers(
-      event.ctrlKey,
-      event.altKey,
-      event.shiftKey,
-      event.metaKey,
-      false,
-    );
-    const modifiersActive = modifiers.areAnyActive();
-
-    input.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-not-set`);
-
-    // First, try to read the *physical* key via event.code.
-    // If event.code is like "KeyS", "KeyA", ..., strip off "Key" → "S".
-    // Otherwise, fall back to event.key (e.g. "F5", "Enter", etc.).
-    let shortcut;
-    if (event.code && event.code.startsWith("Key")) {
-      shortcut = event.code.slice(3);
-    } else if (event.code && event.code.startsWith("Digit")) {
-      shortcut = event.code.slice(5);
-    } else {
-      // Use physical key mapping for common symbols
-      const CODE_TO_KEY_MAP = {
-        Comma: ",",
-        Period: ".",
-        Slash: "/",
-        Semicolon: ";",
-        Quote: "'",
-        BracketLeft: "[",
-        BracketRight: "]",
-        Backslash: "\\",
-        Backquote: "`",
-        Minus: "-",
-        Equal: "=",
-      };
-      shortcut = CODE_TO_KEY_MAP[event.code] || event.key;
-    }
-
-    shortcut = shortcut.replace(/Ctrl|Control|Shift|Alt|Option|Cmd|Meta/, ""); // Remove all modifiers
-
-    if (shortcut == "Tab" && !modifiersActive) {
-      input.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-not-set`);
-      input.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-editing`);
-      this._latestValidKey = null;
-      this._currentActionID = null;
-      return;
-    } else if (shortcut == "Escape" && !modifiersActive) {
-      const { hasConflicts, conflictShortcut } =
-        gZenKeyboardShortcutsManager.checkForConflicts(
-          this._latestValidKey ? this._latestValidKey : shortcut,
-          this._latestModifier ? this._latestModifier : modifiers,
-          this._currentActionID,
-        );
-
-      if (!this._latestValidKey && !this._latestModifier) {
-        // todo(lint): This is a bit weird, we need to remove this empty block
-      } else if (!this._latestValidKey || hasConflicts) {
-        if (!input.classList.contains(`${ZEN_CKS_INPUT_FIELD_CLASS}-invalid`)) {
-          input.classList.add(`${ZEN_CKS_INPUT_FIELD_CLASS}-invalid`);
-        }
-        input.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-unsafed`);
-
-        if (hasConflicts) {
-          const shortcutL10nKey =
-            zenMissingKeyboardShortcutL10n[conflictShortcut.getID()] ??
-            conflictShortcut.getL10NID();
-
-          const [group, conflictName] = await document.l10n.formatValues([
-            { id: `${ZEN_CKS_GROUP_PREFIX}-${conflictShortcut.getGroup()}` },
-            { id: shortcutL10nKey },
-          ]);
-
-          if (!input.nextElementSibling) {
-            input.after(
-              window.MozXULElement.parseXULToFragment(`
-                <label class="${ZEN_CKS_CLASS_BASE}-conflict" data-l10n-id="zen-key-conflict"></label>
-              `),
-            );
-          }
-
-          document.l10n.setAttributes(
-            input.nextElementSibling,
-            "zen-key-conflict",
-            {
-              group: group ?? "",
-              shortcut: conflictName ?? shortcut ?? "",
-            },
-          );
-        }
-      } else {
-        input.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-editing`);
-
-        this._editDone(this._latestValidKey, this._latestModifier);
-        if (this.name == "Not set") {
-          input.classList.add(`${ZEN_CKS_INPUT_FIELD_CLASS}-not-set`);
-        }
-        this._latestValidKey = null;
-        this._latestModifier = null;
-        input.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-invalid`);
-        input.classList.add(`${ZEN_CKS_INPUT_FIELD_CLASS}-valid`);
-        setTimeout(() => {
-          input.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-valid`);
-        }, 1000);
-        const sibling = input.nextElementSibling;
-        if (
-          sibling &&
-          sibling.classList.contains(`${ZEN_CKS_CLASS_BASE}-conflict`)
-        ) {
-          sibling.remove();
-        }
-      }
-      this._hasSafed = true;
-      input.blur();
-      this._currentActionID = null;
-      return;
-    } else if (shortcut == "Backspace" && !modifiersActive) {
-      this._resetShortcut(input);
-      this._latestValidKey = null;
-      this._latestModifier = null;
-      this._hasSafed = true;
-      const sibling = input.nextElementSibling;
-      if (
-        sibling &&
-        sibling.classList.contains(`${ZEN_CKS_CLASS_BASE}-conflict`)
-      ) {
-        sibling.remove();
-      }
-      return;
-    }
-
-    this._latestModifier = modifiers;
-    this._hasSafed = false;
-    input.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-invalid`);
-    input.classList.remove(`${ZEN_CKS_INPUT_FIELD_CLASS}-not-set`);
-    input.value =
-      modifiers.toDisplayString() +
-      gZenKeyboardShortcutsManager.getKeyDisplay(shortcut);
-    this._latestValidKey = shortcut;
-  },
-};
-
-Preferences.addAll([
-  { id: "umbral.passwords.offerToSave", type: "bool" },
-  {
-    id: "zen.view.compact.toolbar-flash-popup",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "zen.workspaces.hide-default-container-indicator",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "zen.tab-unloader.timeout-minutes",
-    type: "int",
-    default: 10,
-  },
-  {
-    id: "zen.pinned-tab-manager.restore-pinned-tabs-to-pinned-url",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "zen.pinned-tab-manager.close-shortcut-behavior",
-    type: "string",
-    default: "switch",
-  },
-  {
-    id: "zen.workspaces.force-container-workspace",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "zen.workspaces.open-new-tab-if-last-unpinned-tab-is-closed",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "zen.glance.activation-method",
-    type: "string",
-    default: "ctrl",
-  },
-  {
-    id: "zen.glance.enabled",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "zen.view.drag-window-from-content",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "zen.urlbar.behavior",
-    type: "string",
-    default: "float",
-  },
-  {
-    id: "zen.workspaces.separate-essentials",
-    type: "bool",
-    default: false,
-  },
-  {
-    id: "zen.tabs.show-newtab-vertical",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "zen.view.show-newtab-button-top",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "media.videocontrols.picture-in-picture.enabled",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "zen.workspaces.continue-where-left-off",
-    type: "bool",
-    default: false,
-  },
-  {
-    id: "zen.mods.auto-update",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "zen.tabs.ctrl-tab.ignore-essential-tabs",
-    type: "bool",
-    default: false,
-  },
-  {
-    id: "zen.tabs.ctrl-tab.ignore-pending-tabs",
-    type: "bool",
-    default: false,
-  },
-  {
-    id: "zen.tabs.close-on-back-with-no-history",
-    type: "bool",
-    default: false,
-  },
-  {
-    id: "zen.tabs.select-recently-used-on-close",
-    type: "bool",
-    default: true,
-  },
-  {
-    id: "zen.window-sync.sync-only-pinned-tabs",
-    type: "bool",
-    default: false,
-  },
-]);
-
-Preferences.addSetting({
-  id: "zenWorkspaceContinueWhereLeftOff",
-  pref: "zen.workspaces.continue-where-left-off",
-});
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => UmbralSearxng.init(), {
+    once: true,
+  });
+} else {
+  UmbralSearxng.init();
+}

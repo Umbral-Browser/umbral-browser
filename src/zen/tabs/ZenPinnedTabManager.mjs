@@ -370,13 +370,22 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
         case "reset-switch":
         case "switch":
           if (behavior.includes("unload")) {
-            if (pinnedTabs.some(tab => tab.selected)) {
-              const selectedTabs = pinnedTabs.filter(tab => tab.selected);
-              const tabToBlurTo = gBrowser._findTabToBlurTo(
-                selectedTabs[0],
-                pinnedTabs
-              );
-              gBrowser.selectedTab = tabToBlurTo;
+            const allAreUnloaded = pinnedTabs.every(
+              tab =>
+                tab.hasAttribute("pending") &&
+                !tab.hasAttribute("zen-essential")
+            );
+            for (const tabItem of pinnedTabs) {
+              if (allAreUnloaded && closeIfPending) {
+                await this.onCloseTabShortcut(event, tabItem, {
+                  behavior: "close",
+                });
+                return;
+              }
+            }
+            const successful = await gBrowser.explicitUnloadTabs(pinnedTabs);
+            if (!successful) {
+              return;
             }
             for (const tab of pinnedTabs) {
               if (tab.hasAttribute("glance-id")) {
@@ -415,23 +424,6 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
             }
             if (folderToUnload) {
               await gZenFolders.animateUnloadAll(folderToUnload);
-            }
-            const allAreUnloaded = pinnedTabs.every(
-              tab =>
-                tab.hasAttribute("pending") &&
-                !tab.hasAttribute("zen-essential")
-            );
-            for (const tabItem of pinnedTabs) {
-              if (allAreUnloaded && closeIfPending) {
-                await this.onCloseTabShortcut(event, tabItem, {
-                  behavior: "close",
-                });
-                return;
-              }
-            }
-            let successful = await gBrowser.explicitUnloadTabs(pinnedTabs);
-            if (!successful) {
-              return;
             }
             for (const tab of pinnedTabs) {
               tab.removeAttribute("discarded");
@@ -492,6 +484,11 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     // otherwise when we reset the pinned tab, it will scroll to the previous position
     // which can be confusing for the user, especially if they have a long page.
     delete state.scroll;
+
+    // Session storage is restored along with the tab, and sites that route on
+    // the client read their last view back out of it, so the page would come
+    // back showing where the tab had got to rather than the URL being reset to.
+    delete state.storage;
 
     SessionStore.setTabState(tab, state);
     this.resetPinChangedUrl(tab);
@@ -629,13 +626,18 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
                   data-l10n-args="{&quot;isEssential&quot;:&quot;&quot;}"
                   hidden="true">
               <menupopup>
-                <menuitem id="context_zen-replace-pinned-url-with-current"
-                          data-lazy-l10n-id="tab-context-zen-replace-pinned-url-with-current"
-                          data-l10n-args="{&quot;isEssential&quot;:&quot;&quot;}"
-                          command="cmd_zenReplacePinnedUrlWithCurrent"/>
                 <menuitem id="context_zen-edit-pinned-url"
                           data-lazy-l10n-id="tab-context-zen-edit-pinned-url"
                           command="cmd_zenEditPinnedUrl"/>
+                <menuitem id="context_zen-replace-pinned-url-with-current"
+                          data-lazy-l10n-id="tab-context-zen-replace-pinned-url-with-current"
+                          data-l10n-args="{&quot;isEssential&quot;:&quot;&quot;}"/>
+                <menuitem id="context_zen-pinned-url" disabled="true"/>
+                <menuseparator/>
+                <menuitem id="context_zen-pinned-url-description"
+                          disabled="true"
+                          data-lazy-l10n-id="tab-context-zen-pinned-url-description"
+                          data-l10n-args="{&quot;isEssential&quot;:&quot;&quot;}"/>
               </menupopup>
             </menu>
             <menuitem id="context_zen-reset-pinned-tab"
@@ -645,6 +647,10 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
                       command="cmd_zenPinnedTabResetNoTab"/>
         `);
     document.getElementById("tabContextMenu").appendChild(elements);
+
+    document
+      .getElementById("context_zen-replace-pinned-url-with-current")
+      .addEventListener("command", () => this.replacePinnedUrlWithCurrent());
 
     const element = window.MozXULElement.parseXULToFragment(`
             <menuitem id="context_zen-add-essential"
@@ -713,19 +719,30 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     const zenReplacePinnedUrl = document.getElementById(
       "context_zen-replace-pinned-url-with-current"
     );
-    [zenResetPinnedTab, zenEditPinnedPage].forEach(element => {
-      if (element) {
-        element.hidden = !isVisible;
-      }
-    });
-    [zenResetPinnedTab, zenEditPinnedPage, zenReplacePinnedUrl].forEach(
-      element => {
-        if (element) {
-          document.l10n.setArgs(element, { isEssential });
-        }
-      }
+    const zenPinnedUrl = document.getElementById("context_zen-pinned-url");
+    const zenPinnedUrlDescription = document.getElementById(
+      "context_zen-pinned-url-description"
     );
-    zenAddEssential.hidden = isEssential || !!contextTab.group;
+    [zenResetPinnedTab, zenEditPinnedPage].forEach(element => {
+      element.hidden = !isVisible;
+    });
+    [
+      zenResetPinnedTab,
+      zenEditPinnedPage,
+      zenReplacePinnedUrl,
+      zenPinnedUrlDescription,
+    ].forEach(element => {
+      document.l10n.setArgs(element, { isEssential });
+    });
+    zenReplacePinnedUrl.disabled = this.#isPinnedUrl(
+      contextTab,
+      contextTab.linkedBrowser?.currentURI?.spec
+    );
+    const pinnedUrlLabel = this.#pinnedUrlLabel(contextTab);
+    zenPinnedUrl.hidden = !pinnedUrlLabel;
+    zenPinnedUrl.label = pinnedUrlLabel;
+    zenAddEssential.hidden =
+      isEssential || contextTab.group?.hasAttribute("split-view-group");
     document.l10n
       .formatValue("tab-context-zen-add-essential-badge", {
         num: gBrowser._numZenEssentials,
@@ -964,17 +981,38 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     ) {
       return;
     }
-    // Remove # from the URL
-    const pinUrl = tab._zenPinnedInitialState.entry.url.split("#")[0];
-    const currentUrl = location.split("#")[0];
     // Add an indicator that the pin has been changed
-    if (
-      Services.io.newURI(currentUrl).spec === Services.io.newURI(pinUrl).spec
-    ) {
+    if (this.#isPinnedUrl(tab, location)) {
       this.resetPinChangedUrl(tab);
       return;
     }
     this.pinHasChangedUrl(tab);
+  }
+
+  #pinnedUrlLabel(tab) {
+    const url =
+      tab._zenPinnedInitialState?.entry?.url ||
+      tab.linkedBrowser?.currentURI?.spec;
+    if (!url) {
+      return "";
+    }
+    const trimmed = BrowserUIUtils.trimURL(url);
+    const maxLength = 64;
+    return trimmed.length > maxLength
+      ? `${trimmed.slice(0, maxLength - 1)}…`
+      : trimmed;
+  }
+
+  // Ignores the fragment, so in-page anchors still count as the pinned page.
+  #isPinnedUrl(tab, url) {
+    const pinUrl = tab._zenPinnedInitialState?.entry?.url;
+    if (!pinUrl || !url) {
+      return false;
+    }
+    return (
+      Services.io.newURI(url.split("#")[0]).spec ===
+      Services.io.newURI(pinUrl.split("#")[0]).spec
+    );
   }
 
   resetPinChangedUrl(tab) {
@@ -1038,6 +1076,9 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
   }
 
   canEssentialBeAdded(tab) {
+    if (tab.group?.hasAttribute("split-view-group")) {
+      return false;
+    }
     const isExistingEssentialTab = tab.hasAttribute("zen-essential");
     return (
       !(

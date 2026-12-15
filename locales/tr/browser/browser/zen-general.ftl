@@ -24,19 +24,18 @@ tab-context-zen-edit-pinned-page =
             [true] Temel sekme adresini düzenle
            *[false] Sabitlenmiş sekme adresini düzenle
         }
-    .accesskey = P
+    .accesskey = S
 tab-context-zen-replace-pinned-url-with-current = 
     .label = Mevcut adresle değiştir
-    .accesskey = C
+    .accesskey = M
 tab-context-zen-edit-pinned-url = 
     .label = Düzenle…
-    .accesskey = E
+    .accesskey = D
 tab-context-zen-edit-title = 
     .label = Etiketi değiştir…
 tab-context-zen-edit-icon = 
     .label = Simgeyi değiştir…
 zen-themes-corrupted = { -brand-short-name } adlı modun dosyaları hatalı. Varsayılan temaya sıfırlandılar.
-zen-shortcuts-corrupted = { -brand-short-name } kısayol dosyanız bozuldu. Varsayılan kısayollara sıfırlandı.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification =
     Yeni adres çubuğu etkinleştirildi ve yeni sekme sayfalarına olan ihtiyaç ortadan kalktı.<br/><br/>
@@ -46,8 +45,16 @@ pictureinpicture-minimize-btn =
     .aria-label = Küçült
     .tooltip = Küçült
 zen-panel-ui-gradient-generator-custom-color = Özel renk
-zen-copy-current-url-confirmation = Geçerli URL kopyalandı!
-zen-copy-current-url-as-markdown-confirmation = Geçerli URL Markdown olarak kopyalandı!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] Geçerli URL kopyalandı!
+       *[other] { $count } URL kopyalandı!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] Geçerli URL Markdown olarak kopyalandı!
+       *[other] { $count } URL Markdown olarak kopyalandı!
+    }
 zen-general-cancel-label = 
     .label = İptal
 zen-general-confirm = 
@@ -59,8 +66,12 @@ zen-pinned-tab-edit-url-title = Sabitlenmiş sekme adresini düzenle
 zen-pinned-tab-edit-url-label = Bu sabitlenmiş sekmenin yönlendirileceği adresi girin:
 zen-tabs-renamed = Sekme başarıyla yeniden adlandırıldı!
 zen-background-tab-opened-toast = Yeni arka plan sekmesi açıldı!
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = Çalışma alanı başarıyla yeniden adlandırıldı!
 zen-split-view-limit-toast = Bölünmüş görünüme daha fazla panel eklenemiyor!
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> tekrar basarak {$action }
+zen-shortcut-blocked-toast-default-action = { -brand-short-name } içinde kullan
+zen-sidebar-drag-collapsed-toast = Kenar çubuğu gizlendi! Kenar çubuğunu yeniden açmak için <span>{ $shortcut }</span> tuşunu kullanın.
 zen-toggle-compact-mode-button = 
     .label = Kompakt mod
     .tooltiptext = Kompakt modu aç/kapat
@@ -89,7 +100,6 @@ zen-site-data-setting-allow = İzin verildi
 zen-site-data-setting-block = Engellendi
 zen-site-data-protections-enabled = Etkinleştirildi
 zen-site-data-protections-disabled = Devre dışı bırakıldı
-zen-site-data-setting-cross-site = Siteler arası çerez
 zen-site-data-security-info-extension = 
     .label = Uzantı
 zen-site-data-security-info-secure = 
@@ -104,20 +114,75 @@ zen-site-data-site-settings =
     .label = Tüm site ayarları
 zen-site-data-header-share = 
     .tooltiptext = Bu sayfayı paylaş
+zen-site-data-header-boost = 
+    .tooltiptext = Bir Boost oluştur
 zen-site-data-header-reader-mode = 
     .tooltiptext = Okuyucu moduna gir
 zen-site-data-header-screenshot = 
     .tooltiptext = Ekran görüntüsü al
 zen-site-data-header-bookmark = 
     .tooltiptext = Bu sayfayı yer imlerine ekle
+zen-browser-toolbar = 
+    .aria-label = Sayfa araç çubuğu
+zen-browser-toolbar-url = 
+    .tooltiptext = Adresi düzenle
+zen-browser-toolbar-input = 
+    .aria-label = Adres
+    .placeholder = Bir adres girin
+zen-browser-toolbar-portrait = 
+    .tooltiptext = Dikey modda yakala
+zen-browser-toolbar-screenshot = 
+    .tooltiptext = Ekran görüntüsü al
+zen-browser-toolbar-capture = 
+    .aria-label = Dikey yakalama
+zen-browser-toolbar-capture-plain = 
+    .tooltiptext = Düz arka plan
+zen-browser-toolbar-capture-hue = 
+    .aria-label = Arka plan rengi
+zen-browser-toolbar-capture-desktop = 
+    .tooltiptext = Masaüstü arka planı
+zen-browser-toolbar-capture-copy = 
+    .label = Dikey modda yakala
+zen-browser-toolbar-capture-copied-toast = Ekran görüntüsü panoya kopyalandı!
+zen-browser-toolbar-menu-copy-url = 
+    .label = URL'yi kopyala
+    .accesskey = K
+zen-browser-toolbar-menu-manage-extensions = 
+    .label = Eklentileri yönet…
+    .accesskey = Y
+zen-browser-toolbar-menu-show-full-url = 
+    .label = Tam URL'yi göster
+    .accesskey = G
+zen-browser-toolbar-menu-hide-full-url = 
+    .label = Tam URL'yi gizle
+    .accesskey = T
+zen-browser-toolbar-console = 
+    .tooltiptext = Web Konsolunu aç
+zen-browser-toolbar-network = 
+    .tooltiptext = Ağ panelini aç
+zen-browser-toolbar-inspector = 
+    .tooltiptext = İnceleyiciyi aç
+zen-browser-toolbar-site-info = 
+    .tooltiptext = Site bilgileri
+zen-browser-toolbar-rearrange = 
+    .tooltiptext = Yeniden düzenlemek için sürükleyin
+zen-browser-toolbar-layout = 
+    .tooltiptext = Bölünmüş görünüm düzeni
+zen-browser-toolbar-unsplit = 
+    .tooltiptext = Sekmeyi kapat
 zen-urlbar-copy-url-button = 
     .tooltiptext = URL'yi kopyala
 zen-site-data-setting-site-protection = İzleme koruması
+zen-site-data-setting-developer-mode = Geliştirici modu
 
 # Section: Feature callouts
 
 zen-site-data-panel-feature-callout-title = Eklentiler, izinler ve daha fazlası için yeni bir alan
 zen-site-data-panel-feature-callout-subtitle = Site ayarlarını yönetmek, güvenlik bilgilerini görüntülemek, uzantılara erişmek ve yaygın işlemleri gerçekleştirmek için simgeye tıklayın.
+zen-developer-mode-callout-title = Bu site için Geliştirici Modu açık
+zen-developer-mode-callout-subtitle = Yerel siteler bu araç çubuğunu alır. İstediğiniz site için bunu site bilgi panelinden kapatabilirsiniz.
+zen-developer-mode-callout-disable = Bu site için kapat
+zen-developer-mode-callout-keep = Açık tut
 zen-open-link-in-glance = 
     .label = Bağlantıyı hızlı görünümde aç
     .accesskey = G
@@ -140,3 +205,24 @@ zen-window-sync-migration-dialog-learn-more = Daha fazla bilgi
 zen-window-sync-migration-dialog-accept = Anladım
 zen-appmenu-new-blank-window = 
     .label = Yeni boş pencere
+zen-appmenu-new-little-window = 
+    .label = Yeni küçük pencere
+zen-little-window-open-in-space = <b data-l10n-name="space">{ $space }</b> içinde aç
+zen-little-window-open-in-new-window = { -brand-short-name } içinde aç
+zen-little-window-choose-space = 
+    .tooltiptext = Bir alan seçin
+zen-little-window-title = Küçük Zen
+zen-little-window-intro-title = <i data-l10n-name="name">Küçük Zen</i> içinde açıldı
+zen-little-window-intro-description = Bu sayfayı tam pencereye taşımak için sol üstteki “...içinde aç” sekmesine tıklayın veya kapatmak için { $shortcut } tuşlarına basın
+zen-little-window-shortcut-notice-title = 
+    .value = Bu kısayol, herhangi bir uygulamadan Küçük { -brand-short-name } penceresini açar.
+zen-little-window-shortcut-notice-title-key = 
+    .value = { $shortcut }, herhangi bir uygulamadan Küçük { -brand-short-name } penceresini açar.
+zen-little-window-shortcut-notice-description = 
+    .value = Buradan ya da daha sonra Ayarlar'dan kapatabilirsiniz.
+zen-little-window-shortcut-notice-turn-off = 
+    .label = Kapat
+zen-little-window-shortcut-notice-dismiss = 
+    .label = Bir daha gösterme
+zen-little-window-download-source = 
+    .value = { $host } kaynağından

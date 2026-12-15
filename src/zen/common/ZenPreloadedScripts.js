@@ -54,7 +54,6 @@
     "chrome://browser/content/ZenUIManager.mjs",
     "resource:///modules/zen/ZenVerticalTabsManager.mjs",
     "chrome://browser/content/zen-components/ZenMods.mjs",
-    "chrome://browser/content/zen-components/ZenKeyboardShortcuts.mjs",
     "chrome://browser/content/zen-components/ZenSessionStore.mjs",
     "chrome://browser/content/zen-components/ZenGlanceManager.mjs",
     "chrome://browser/content/zen-components/ZenPinnedTabManager.mjs",
@@ -65,6 +64,32 @@
     "chrome://browser/content/zen-components/ZenDownloadAnimation.mjs",
     "resource:///modules/zen/share/ZenShareManager.mjs",
   ];
+
+
+  let extraOptions = window.arguments?.[1];
+  if (
+    extraOptions instanceof Ci.nsIPropertyBag2 &&
+    extraOptions.hasKey("zen-little-window")
+  ) {
+    let root = document.documentElement;
+    root.setAttribute("zen-little-window", "true");
+    if (extraOptions.hasKey("zen-little-window-urlbar-only")) {
+      root.setAttribute("zen-little-window-urlbar-only", "true");
+    } else {
+      root.setAttribute("macanimationtype", "alert");
+    }
+    root.setAttribute("persist", "none");
+    if (
+      Services.prefs.getBoolPref("zen.little-window.float-over-fullscreen", false) &&
+      // eslint-disable-next-line mozilla/valid-services
+      Services.zen.isActiveSpaceFullScreen()
+    ) {
+      root.setAttribute("macfloatsoverfullscreen", "true");
+    }
+    scripts.push(
+      "resource:///modules/zen/littlewindow/ZenLittleWindowChrome.mjs"
+    );
+  }
 
   for (let script of scripts) {
     ChromeUtils.importESModule(script, { global: "current" });

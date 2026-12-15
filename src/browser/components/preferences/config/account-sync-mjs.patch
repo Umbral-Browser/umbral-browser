@@ -1,16 +1,16 @@
 diff --git a/browser/components/preferences/config/account-sync.mjs b/browser/components/preferences/config/account-sync.mjs
 --- a/browser/components/preferences/config/account-sync.mjs
 +++ b/browser/components/preferences/config/account-sync.mjs
-@@ -46,6 +46,8 @@
+@@ -47,6 +47,8 @@
    { id: "services.sync.engine.creditcards", type: "bool" },
    { id: "services.sync.engine.addons", type: "bool" },
    { id: "services.sync.engine.prefs", type: "bool" },
 +  { id: "services.sync.engine.spaces", type: "bool" },
 +  { id: "zen.spaces-sync.normal-tabs", type: "bool" },
+   // Dismissable Migration Notification
+   { id: "services.sync.cwtsMigrationNotification.dismissed", type: "bool" },
  ]);
- 
- /**
-@@ -561,11 +563,24 @@
+@@ -596,11 +598,24 @@
      type: "payments",
    },
    { id: "syncAddons", pref: "services.sync.engine.addons", type: "addons" },
@@ -35,25 +35,25 @@ diff --git a/browser/components/preferences/config/account-sync.mjs b/browser/co
  });
  
  Preferences.addSetting({
-@@ -833,7 +848,7 @@
+@@ -868,7 +883,7 @@
    },
  });
  
 -let accountsEnabled = Services.prefs.getBoolPref("identity.fxaccounts.enabled");
 +let accountsEnabled = false;
- 
- SettingGroupManager.registerGroups({
-   defaultBrowserSync: window.createDefaultBrowserConfig({
-@@ -843,7 +858,7 @@
+ let perDeviceSyncEnabled = Services.prefs.getBoolPref(
+   "services.sync.perDeviceEngineChoices",
+   false
+@@ -880,7 +895,7 @@
+     hiddenFromSearch: true,
    }),
    accountDisabled: {
-     inProgress: true,
 -    hidden: accountsEnabled,
 +    hidden: true,
      items: [
        {
          id: "fxaAccountDisabled",
-@@ -860,7 +875,7 @@
+@@ -896,7 +911,7 @@
      l10nId: "account-group-label2",
      headingLevel: 2,
      iconSrc: "chrome://browser/skin/preferences/mozilla-logo.svg",
@@ -62,7 +62,7 @@ diff --git a/browser/components/preferences/config/account-sync.mjs b/browser/co
      items: [
        {
          id: "noFxaAccountGroup",
-@@ -958,8 +973,8 @@
+@@ -993,8 +1008,8 @@
      l10nId: "sync-group-label",
      headingLevel: 2,
      iconSrc: "chrome://browser/skin/sync.svg",
@@ -72,8 +72,8 @@ diff --git a/browser/components/preferences/config/account-sync.mjs b/browser/co
 +    subcategory: "general",
      items: [
        {
-         id: "syncNoFxaSignIn",
-@@ -997,6 +1012,27 @@
+         id: "syncCwtsMigrationNotification",
+@@ -1042,6 +1057,27 @@
            {
              id: "syncEnginesList",
              control: "sync-engines-list",
