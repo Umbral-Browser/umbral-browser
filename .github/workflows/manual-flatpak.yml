@@ -86,8 +86,10 @@ jobs:
           git -C engine init -b umbral_browser
           git -C engine config user.name "Umbral CI"
           git -C engine config user.email "umbral-ci@users.noreply.github.com"
+          git -C engine remote add origin https://github.com/zen-browser/desktop.git
           git -C engine add config/milestone.txt
-          git -C engine commit -m "Provide Firefox build metadata"
+          git -C engine add -f taskcluster/scripts/misc/fetch-onnxruntime-deps.sh
+          git -C engine commit -m "Provide Firefox build metadata for Taskgraph"
 
       - name: Set up Rust
         run: |
