@@ -1,6 +1,16 @@
 # Umbral test builds
 
-This guide describes the local Linux test package and the manually triggered Windows test-build workflow. They produce temporary test artifacts only; they do not publish a release. The agreed distribution targets are a source-built Linux Flatpak proposal for Flathub and a Windows x86_64 portable ZIP with manual updates. Neither target currently has a public release download.
+## Download the Linux Flatpak from GitHub Actions
+
+Each push to a branch runs **Umbral Flatpak** for the latest commit in that push.
+Local commits and tag pushes do not trigger it. You can also select **Run workflow**
+and choose a branch. The version defaults to the stable label in `surfer.json`.
+
+Open **Actions → Umbral Flatpak**, select the run for your commit, and download
+`umbral-linux-x86_64-flatpak` under **Artifacts**. Extract the ZIP to get
+`umbral-linux-x86_64.flatpak`. The artifact expires after seven days.
+The workflow has read-only repository permissions and creates no release.
+Windows builds remain manual.
 
 The packages are built from the checked-out Umbral sources and work independently of the source repository and `engine/` build directory. The Linux archive still relies on the host system’s supported shared libraries.
 
@@ -193,8 +203,12 @@ The imported Umbral sources include the homepage, search configuration and SearX
 
 ## Runner resources and artifact lifetime
 
-The workflows use GitHub’s standard `ubuntu-24.04` hosted runner and reclaim cached runtimes and large preinstalled packages before checkout. They stop before downloading/building if less than 40 GiB is free, recheck for 30 GiB before compilation, and require 4 GiB before packaging. Mozilla documents 30 GiB free for a Linux Firefox build; the guard uses that minimum after source and cross-toolchains are present. The checks fail early if the runner image or cleanup leaves less than the build budget, instead of running out of disk partway through. The cleanup action reports up to 31 GiB reclaimed on a typical Ubuntu runner, with roughly 6 GiB more when cached runtimes are also removed; that is not a guaranteed amount, which is why the workflow checks actual free space. On public repositories, GitHub lists the standard Linux runner at 4 CPUs, 16 GB RAM, and 14 GB SSD, and its use is free. GitHub-hosted jobs have a six-hour limit. If an early disk guard fails, use an eligible larger runner with more storage; availability depends on the account plan, and larger runners are billed separately, including for public repositories. These workflows do not depend on the inherited Blacksmith runner labels.
+The Linux and Windows test workflows use GitHub’s standard `ubuntu-24.04` runners.
+They free disk space before checkout. The Flatpak build disables PGO and LTO
+and removes the object directory after packaging to leave room for the Flatpak SDK.
+The Windows artifact expires after three days.
 
-The workflows retain artifacts for three days to limit storage use. GitHub Free currently includes 500 MB of Actions artifact storage, shared by the account’s repositories. Download the artifact before it expires; no release or public download page is created.
+Standard runners are free for public repositories. A job can still fail if it runs
+out of disk space or exceeds GitHub’s six-hour limit.
 
 Runner labels and limits: [GitHub-hosted runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [Actions limits and storage](https://docs.github.com/en/actions/reference/limits).

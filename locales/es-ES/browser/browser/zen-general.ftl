@@ -36,7 +36,6 @@ tab-context-zen-edit-title =
 tab-context-zen-edit-icon = 
     .label = Cambiar icono...
 zen-themes-corrupted = Su archivo de mods de { -brand-short-name } está dañado. Se ha restablecido el tema por defecto.
-zen-shortcuts-corrupted = Su archivo de atajos de { -brand-short-name } está dañado. Se han restablecido los atajos por defecto.
 # note: Do not translate the "<br/>" tags in the following string
 zen-new-urlbar-notification =
     Se ha habilitado la nueva barra de direcciones, eliminando la necesidad de la página de nueva pestaña.<br/><br/>
@@ -46,8 +45,16 @@ pictureinpicture-minimize-btn =
     .aria-label = Minimizar
     .tooltip = Minimizar
 zen-panel-ui-gradient-generator-custom-color = Color personalizado
-zen-copy-current-url-confirmation = ¡URL actual copiada!
-zen-copy-current-url-as-markdown-confirmation = ¡La URL actual se copió como Markdown!
+zen-copy-urls-confirmation =
+    { $count ->
+        [1] ¡Se ha copiado la URL actual!
+       *[other] ¡Se han copiado { $count } URL!
+    }
+zen-copy-urls-as-markdown-confirmation =
+    { $count ->
+        [1] ¡Se ha copiado la URL actual en formato Markdown!
+       *[other] ¡Se han copiado { $count } URL en formato Markdown!
+    }
 zen-general-cancel-label = 
     .label = Cancelar
 zen-general-confirm = 
@@ -59,8 +66,12 @@ zen-pinned-tab-edit-url-title = Editar URL fijada
 zen-pinned-tab-edit-url-label = Introduzca la URL a la que debe apuntar esta pestaña fijada:
 zen-tabs-renamed = ¡La pestaña se ha renombrado con éxito!
 zen-background-tab-opened-toast = ¡Nueva pestaña abierta en segundo plano!
+zen-zoom-changed-toast = { NUMBER($percentage, style: "percent") }
 zen-workspace-renamed-toast = ¡El espacio de trabajo ha sido renombrado con éxito!
 zen-split-view-limit-toast = ¡No se pueden añadir más paneles a la vista dividida!
+zen-shortcut-blocked-toast = <span>{ $shortcut }</span> de nuevo a { $action }
+zen-shortcut-blocked-toast-default-action = usarlo en { -brand-short-name }
+zen-sidebar-drag-collapsed-toast = ¡Barra lateral oculta! Use <span>{ $shortcut }</span> para volver a mostrar la barra lateral.
 zen-toggle-compact-mode-button = 
     .label = Modo compacto
     .tooltiptext = Alternar modo compacto
@@ -89,7 +100,6 @@ zen-site-data-setting-allow = Permitido
 zen-site-data-setting-block = Bloqueado
 zen-site-data-protections-enabled = Activada
 zen-site-data-protections-disabled = Desactivada
-zen-site-data-setting-cross-site = Cookie de terceros
 zen-site-data-security-info-extension = 
     .label = Extensión
 zen-site-data-security-info-secure = 
@@ -104,20 +114,75 @@ zen-site-data-site-settings =
     .label = Todas las configuraciones del sitio
 zen-site-data-header-share = 
     .tooltiptext = Compartir esta página
+zen-site-data-header-boost = 
+    .tooltiptext = Crear un Boost
 zen-site-data-header-reader-mode = 
     .tooltiptext = Entrar en modo lectura
 zen-site-data-header-screenshot = 
     .tooltiptext = Tomar una captura de pantalla
 zen-site-data-header-bookmark = 
     .tooltiptext = Añadir esta página a marcadores
+zen-browser-toolbar = 
+    .aria-label = Barra de herramientas de página
+zen-browser-toolbar-url = 
+    .tooltiptext = Editar dirección
+zen-browser-toolbar-input = 
+    .aria-label = Dirección
+    .placeholder = Introduzca una dirección
+zen-browser-toolbar-portrait = 
+    .tooltiptext = Capture in Portrait Mode
+zen-browser-toolbar-screenshot = 
+    .tooltiptext = Tomar una captura de pantalla
+zen-browser-toolbar-capture = 
+    .aria-label = Portrait capture
+zen-browser-toolbar-capture-plain = 
+    .tooltiptext = Plain background
+zen-browser-toolbar-capture-hue = 
+    .aria-label = Background color
+zen-browser-toolbar-capture-desktop = 
+    .tooltiptext = Desktop background
+zen-browser-toolbar-capture-copy = 
+    .label = Capture in Portrait Mode
+zen-browser-toolbar-capture-copied-toast = Screenshot copied to the clipboard!
+zen-browser-toolbar-menu-copy-url = 
+    .label = Copy URL
+    .accesskey = C
+zen-browser-toolbar-menu-manage-extensions = 
+    .label = Manage Extensions…
+    .accesskey = M
+zen-browser-toolbar-menu-show-full-url = 
+    .label = Show Full URL
+    .accesskey = S
+zen-browser-toolbar-menu-hide-full-url = 
+    .label = Hide Full URL
+    .accesskey = U
+zen-browser-toolbar-console = 
+    .tooltiptext = Abrir consola web
+zen-browser-toolbar-network = 
+    .tooltiptext = Abrir panel de red
+zen-browser-toolbar-inspector = 
+    .tooltiptext = Abrir inspector
+zen-browser-toolbar-site-info = 
+    .tooltiptext = Información del sitio
+zen-browser-toolbar-rearrange = 
+    .tooltiptext = Arrastrar para reorganizar
+zen-browser-toolbar-layout = 
+    .tooltiptext = Disposición de vista dividida
+zen-browser-toolbar-unsplit = 
+    .tooltiptext = Cerrar pestaña
 zen-urlbar-copy-url-button = 
     .tooltiptext = Copiar URL
 zen-site-data-setting-site-protection = Protección contra el rastreo
+zen-site-data-setting-developer-mode = Modo desarrollador
 
 # Section: Feature callouts
 
 zen-site-data-panel-feature-callout-title = Un nuevo hogar para complementos, permisos y más
 zen-site-data-panel-feature-callout-subtitle = Haga clic en el icono para administrar la configuración del sitio, ver información de seguridad, acceder a extensiones, y realizar acciones comunes.
+zen-developer-mode-callout-title = Developer Mode is on for this site
+zen-developer-mode-callout-subtitle = Local sites get this toolbar. You can turn it off for any site from its site info panel.
+zen-developer-mode-callout-disable = Turn Off for This Site
+zen-developer-mode-callout-keep = Keep It On
 zen-open-link-in-glance = 
     .label = Abrir enlace en Glance
     .accesskey = G
@@ -140,3 +205,24 @@ zen-window-sync-migration-dialog-learn-more = Más información
 zen-window-sync-migration-dialog-accept = Entendido
 zen-appmenu-new-blank-window = 
     .label = Nueva ventana en blanco
+zen-appmenu-new-little-window = 
+    .label = Nueva ventana pequeña
+zen-little-window-open-in-space = Abrir en <b data-l10n-name="space">{ $space }</b>
+zen-little-window-open-in-new-window = Abrir en { -brand-short-name }
+zen-little-window-choose-space = 
+    .tooltiptext = Elija un espacio
+zen-little-window-title = Pequeño Zen
+zen-little-window-intro-title = Abierto en <i data-l10n-name="name">Pequeño Zen</i>
+zen-little-window-intro-description = Haga clic en "Abrir en" para mover esta página a una ventana completa, o { $shortcut } para cerrar
+zen-little-window-shortcut-notice-title = 
+    .value = Este atajo abre Little { -brand-short-name } desde cualquier aplicación.
+zen-little-window-shortcut-notice-title-key = 
+    .value = { $shortcut } abre Little { -brand-short-name } desde cualquier aplicación.
+zen-little-window-shortcut-notice-description = 
+    .value = Puede desactivarlo aquí, o más tarde en Ajustes.
+zen-little-window-shortcut-notice-turn-off = 
+    .label = Desactivar
+zen-little-window-shortcut-notice-dismiss = 
+    .label = Descartar
+zen-little-window-download-source = 
+    .value = De { $host }

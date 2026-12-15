@@ -1,35 +1,30 @@
 diff --git a/browser/components/preferences/preferences.xhtml b/browser/components/preferences/preferences.xhtml
 --- a/browser/components/preferences/preferences.xhtml
 +++ b/browser/components/preferences/preferences.xhtml
-@@ -38,6 +38,8 @@
-   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-group.css" />
+@@ -29,6 +29,8 @@
    <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-pane.css" />
    <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-control.css" />
+   <link rel="stylesheet" href="chrome://browser/content/ipprotection/vpn-site-rules-list.css" />
 +
 +#include zen-preferences-links.xhtml
--
-+
+ 
    <link rel="localization" href="branding/brand.ftl"/>
    <link rel="localization" href="browser/browser.ftl"/>
-@@ -121,11 +123,35 @@
+@@ -105,16 +107,31 @@
+   <hbox flex="1">
+ 
+     <html:moz-page-nav id="categories" data-l10n-id="category-nav-heading" allownoselection="true">
++      <html:moz-page-nav-button id="category-zen-settings"
++        view="zenSettingsWindow"
++        iconsrc="chrome://browser/skin/zen-icons/settings.svg"
++        data-l10n-id="zen-preferences-open-zen-settings">
++      </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-general"
+         hidden="true"
+         view="paneGeneral"
          iconsrc="chrome://browser/skin/preferences/category-general.svg"
          data-l10n-id="pane-general-title">
        </html:moz-page-nav-button>
-+      <html:moz-page-nav-button id="category-zen-looks"
-+        view="paneZenLooks"
-+        iconsrc="chrome://browser/skin/customize.svg"
-+        data-l10n-id="pane-zen-looks-title">
-+      </html:moz-page-nav-button>
-+      <html:moz-page-nav-button id="category-zen-tabs-management"
-+        view="paneZenTabManagement"
-+        iconsrc="chrome://browser/skin/window.svg"
-+        data-l10n-id="pane-zen-tabs-title">
-+      </html:moz-page-nav-button>
-+      <html:moz-page-nav-button id="category-zen-CKS"
-+        view="paneZenCKS"
-+        iconsrc="chrome://browser/skin/preferences/category-accessibility.svg"
-+        data-l10n-id="pane-zen-CKS-title">
-+      </html:moz-page-nav-button>
 +      <html:moz-page-nav-button id="category-zen-marketplace"
 +        view="paneZenMarketplace"
 +        iconsrc="chrome://mozapps/skin/extensions/category-themes.svg"
@@ -41,29 +36,31 @@ diff --git a/browser/components/preferences/preferences.xhtml b/browser/componen
 +        data-l10n-id="umbral-ai-pane-title">
 +      </html:moz-page-nav-button>
        <html:moz-page-nav-button id="category-sync"
--        hidden="true"
          view="paneSync"
--        iconsrc="chrome://browser/skin/preferences/category-sync.svg"
--        data-l10n-id="pane-sync-title3">
+-        iconsrc="chrome://browser/skin/fxa/avatar-empty.svg"
+-        data-l10n-id="pane-account-sync-title2">
 +        iconsrc="chrome://browser/skin/preferences/category-general.svg"
 +        data-l10n-id="pane-general-title">
        </html:moz-page-nav-button>
        <html:moz-page-nav-button id="category-home"
          view="paneHome"
-@@ -224,3 +250,9 @@
+@@ -209,6 +226,12 @@
+         support-page="preferences"
+         iconsrc="chrome://global/skin/icons/help.svg"
          data-l10n-id="help-button-label2">
-       </html:moz-page-nav-button>
++      </html:moz-page-nav-button>
 +      <html:moz-page-nav-button id="umbralSupportButton"
 +        slot="secondary-nav"
 +        iconsrc="chrome://global/skin/icons/heart.svg"
 +        data-l10n-id="umbral-support-button"
 +        href="https://ko-fi.com/umbralbrowser">
-+      </html:moz-page-nav-button>
+       </html:moz-page-nav-button>
      </html:moz-page-nav>
-@@ -257,6 +283,22 @@
- #include privacy.inc.xhtml
- #include sync.inc.xhtml
- #include moreFromMozilla.inc.xhtml
+ 
+@@ -242,6 +265,19 @@
+         <vbox id="mainPrefPane">
+ #include searchResults.inc.xhtml
+ #include main.inc.xhtml
 +    <vbox id="umbralSearxngSettings" data-category="paneSearch">
 +      <html:h2 data-l10n-id="zen-searxng-title" />
 +      <html:p data-l10n-id="zen-searxng-description" />
@@ -75,9 +72,6 @@ diff --git a/browser/components/preferences/preferences.xhtml b/browser/componen
 +      </hbox>
 +      <html:p id="umbralSearxngStatus" role="status" aria-live="polite" />
 +    </vbox>
-+#include zenLooksAndFeel.inc.xhtml
-+#include zenKeyboardShortcuts.inc.xhtml
-+#include zenTabsManagement.inc.xhtml
 +#include zenMarketplace.inc.xhtml
 +#include zenUmbralAI.inc.xhtml
          </vbox>

@@ -18,7 +18,8 @@ ChromeUtils.defineLazyGetter(lazy, "mimeService", () =>
 ChromeUtils.defineLazyGetter(
   lazy,
   "l10n",
-  () => new Localization(["browser/zen-library.ftl"], true)
+  () =>
+    new Localization(["browser/zen-library.ftl", "browser/downloads.ftl"], true)
 );
 
 ChromeUtils.defineLazyGetter(
@@ -55,6 +56,23 @@ for (const [group, extensions] of Object.entries(GROUP_EXTENSIONS)) {
   for (const extension of extensions.split(" ")) {
     GROUP_BY_EXTENSION.set(extension, group);
   }
+}
+
+// The library shows a space by building copies of its real tabs and folders,
+// which fire the same events the real ones do.
+export const LIBRARY_COPY_ATTRIBUTE = "zen-library-copy";
+
+/**
+ * Every copy is marked as it is made, tabs and folders alike, and what has to
+ * be held back are the events a tab or a folder raises about itself, so the
+ * element in hand is the whole answer.
+ *
+ * @param {EventTarget} target - What an event happened to
+ * @returns {boolean} Whether it is one of the library's copies, connected or
+ *   already thrown away
+ */
+export function isLibraryCopy(target) {
+  return !!target?.hasAttribute?.(LIBRARY_COPY_ATTRIBUTE);
 }
 
 /** The groups a file can be filtered by, in the order they are offered. */
@@ -169,17 +187,41 @@ export function canDrawThumbnail(fileName) {
  * @returns {string} What to say about it
  */
 export function blockedText(download) {
-  const strings = lazy.DownloadsCommon.strings;
   switch (download.error?.reputationCheckVerdict) {
     case lazy.Downloads.Error.BLOCK_VERDICT_UNCOMMON:
-      return strings.blockedUncommon2;
+      return downloadString("downloads-blocked-uncommon");
     case lazy.Downloads.Error.BLOCK_VERDICT_INSECURE:
-      return strings.blockedPotentiallyInsecure;
+      return downloadString("downloads-blocked-potentially-insecure");
     case lazy.Downloads.Error.BLOCK_VERDICT_POTENTIALLY_UNWANTED:
-      return strings.blockedPotentiallyUnwanted;
+      return downloadString("downloads-blocked-potentially-unwanted");
     default:
-      return strings.blockedMalware;
+      return downloadString("downloads-blocked-malware");
   }
+}
+
+/**
+ * Reads one of Firefox's own download strings.
+ *
+ * @param {string} id - A message id from browser/downloads.ftl.
+ * @param {object} [args] - Its arguments, if it takes any.
+ * @returns {string} The translated text.
+ */
+export function downloadString(id, args) {
+  return lazy.l10n.formatValueSync(id, args);
+}
+
+/**
+ * Joins the parts of a download's status the way Firefox writes them.
+ *
+ * @param {...string} parts - The parts, of which empty ones are dropped.
+ * @returns {string} The joined status.
+ */
+export function joinDownloadStatus(...parts) {
+  return parts
+    .filter(Boolean)
+    .reduce((start, end) =>
+      downloadString("downloads-status-separator", { start, end })
+    );
 }
 
 /**

@@ -39,24 +39,10 @@ export class nsZenToastManager {
     const timeout = options.timeout || DEFAULT_TOAST_TIMEOUT_MS;
     const hide = () => {
       this.#timeouts.delete(messageId);
-      if (
-        !toast.isConnected ||
-        Services.prefs.getBoolPref("ui.popup.disable_autohide")
-      ) {
+      if (Services.prefs.getBoolPref("ui.popup.disable_autohide")) {
         return;
       }
-      gZenUIManager.motion
-        .animate(
-          toast,
-          { opacity: [1, 0], scale: [1, 0.5] },
-          { duration: 0.2, bounce: 0, reduceMotion: false }
-        )
-        .then(() => {
-          toast.remove();
-          if (!container.children.length) {
-            container.setAttribute("hidden", true);
-          }
-        });
+      this.#hideToast(toast);
     };
 
     if (reused) {
@@ -83,6 +69,35 @@ export class nsZenToastManager {
     this.#scheduleHide(messageId, hide, timeout);
   }
 
+  hide(messageId) {
+    this.#clearTimer(messageId);
+    const toast = [...this.#toastContainer.children].find(
+      child => child._messageId === messageId
+    );
+    if (toast) {
+      this.#hideToast(toast);
+    }
+  }
+
+  #hideToast(toast) {
+    if (!toast.isConnected) {
+      return;
+    }
+    const container = this.#toastContainer;
+    gZenUIManager.motion
+      .animate(
+        toast,
+        { opacity: [1, 0], scale: [1, 0.5] },
+        { duration: 0.2, bounce: 0, reduceMotion: false }
+      )
+      .then(() => {
+        toast.remove();
+        if (!container.children.length) {
+          container.setAttribute("hidden", true);
+        }
+      });
+  }
+
   #clearTimer(messageId) {
     const timer = this.#timeouts.get(messageId);
     if (timer) {
@@ -106,7 +121,7 @@ export class nsZenToastManager {
     const createButton = () => {
       const button = document.createXULElement("button");
       button.id = options.button.id;
-      button.classList.add("footer-button", "primary");
+      button.classList.add("zen-raised-button", "zen-squircle-before");
       button.addEventListener("command", options.button.command);
       return button;
     };
@@ -115,6 +130,11 @@ export class nsZenToastManager {
       if (child._messageId !== messageId) {
         continue;
       }
+      document.l10n.setAttributes(
+        child.querySelector("label"),
+        messageId,
+        options.l10nArgs
+      );
       child.removeAttribute("button");
       if (options.button) {
         child.querySelector("button")?.remove();

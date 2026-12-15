@@ -193,7 +193,7 @@ diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsSer
    });
  
    await db.close();
-@@ -252,8 +305,92 @@
+@@ -252,10 +305,94 @@
    Assert.equal(
      stats.trackers,
      25,
@@ -288,3 +288,5 @@ diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsSer
 +    for (const profile of profiles) { profile.remove(false); }
 +  }
 +});
+ 
+ add_task(async function test_getTotalSince() {

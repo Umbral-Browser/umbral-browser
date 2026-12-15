@@ -11,6 +11,10 @@
 - name: zen.workspaces.force-container-workspace
   value: false
 
+# New profiles start without Firefox's Personal/Work/Banking/Shopping containers.
+- name: zen.containers.create-default-identities
+  value: false
+
 - name: zen.workspaces.open-new-tab-if-last-unpinned-tab-is-closed
   value: false
 
@@ -56,3 +60,12 @@
 
 - name: zen.pinned-tab-manager.close-shortcut-behavior
   value: reset-unload-switch
+
+- name: zen.spaces.lock.enabled
+  value: true
+
+- name: zen.spaces.lock.idle-minutes
+  value: 5
+
+- name: zen.spaces.lock.settle-delay-ms
+  value: 800

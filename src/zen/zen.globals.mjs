@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+// @ts-check
+
 export default [
   "nsZenSiteDataPanel",
 
@@ -21,11 +23,8 @@ export default [
   "gZenMenubar",
 
   "gZenWorkspaces",
-  "gZenKeyboardShortcutsManager",
   "ZenWorkspacesEngine",
   "ZenWorkspaceBookmarksStorage",
-
-  "ZEN_KEYSET_ID",
 
   "gZenPinnedTabManager",
   "gZenTabRenamer",
@@ -36,6 +35,7 @@ export default [
   "gZenMediaController",
   "gZenGlanceManager",
   "gZenLiveFoldersUI",
+  "gZenIntegrationsUI",
 
   "gZenThemePicker",
 
