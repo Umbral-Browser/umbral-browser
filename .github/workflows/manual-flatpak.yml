@@ -1,13 +1,14 @@
-name: Manual Flatpak build
+name: Umbral Flatpak
 
 on:
+  push:
+    branches: ['**']
   workflow_dispatch:
     inputs:
       display_version:
-        description: Version label for this build
-        required: true
+        description: Version label (defaults to surfer.json)
+        required: false
         type: string
-        default: 1.0.0-test
 
 permissions:
   contents: read
@@ -15,7 +16,8 @@ permissions:
 jobs:
   build-flatpak:
     name: Build Linux x86_64 Flatpak
-    runs-on: warp-ubuntu-latest-x64-32x 
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
       CARGO_INCREMENTAL: 0
@@ -23,6 +25,7 @@ jobs:
       SURFER_PLATFORM: linux
       SURFER_COMPAT: x86_64
       ZEN_GA_DISABLE_PGO: 1
+      ZEN_DISABLE_LTO: 1
 
     steps:
       - name: Free disk space
@@ -33,7 +36,7 @@ jobs:
       - name: Check out Umbral
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          persist-credentials: false
           submodules: recursive
 
       - name: Set up Node.js
@@ -51,7 +54,7 @@ jobs:
             libcurl4-openssl-dev libdbus-1-dev libdrm-dev libdbus-glib-1-dev \
             libgtk-3-dev libpulse-dev libx11-xcb-dev libxt-dev xvfb lld llvm \
             autoconf autoconf2.13 automake bison cabextract curl cmake flex gawk \
-            git gnupg jq libbz2-dev libexpat1-dev libffi-dev libncursesw5-dev \
+            git gnupg jq libbz2-dev libexpat1-dev libffi-dev libncurses-dev \
             libsqlite3-dev libssl-dev libtool libucl-dev libxml2-dev ninja-build \
             pkg-config procps python3-requests python3-toml scons subversion \
             tar unzip uuid-dev wget zip zlib1g-dev aria2 zstd file \
@@ -66,10 +69,25 @@ jobs:
       - name: Configure Umbral build
         env:
           DISPLAY_VERSION: ${{ inputs.display_version }}
-        run: npm run surfer -- ci --brand release --display-version "$DISPLAY_VERSION"
+        run: |
+          if [[ -z "$DISPLAY_VERSION" ]]; then
+            DISPLAY_VERSION="$(jq -er '.brands.release.release.displayVersion' surfer.json)"
+          fi
+          npm run surfer -- ci --brand release --display-version "$DISPLAY_VERSION"
 
       - name: Download Firefox source and build dependencies
+        env:
+          # Only mach needs Git metadata. Avoid indexing the entire Firefox tree.
+          CI_SKIP_INIT: "1"
         run: npm run download
+
+      - name: Provide source metadata for Firefox build
+        run: |
+          git -C engine init -b umbral_browser
+          git -C engine config user.name "Umbral CI"
+          git -C engine config user.email "umbral-ci@users.noreply.github.com"
+          git -C engine add config/milestone.txt
+          git -C engine commit -m "Provide Firefox build metadata"
 
       - name: Set up Rust
         run: |
@@ -85,15 +103,7 @@ jobs:
           npm run import -- --verbose
 
       - name: Download language packs
-        run: sh scripts/download-language-packs.sh
-      
-      - name: Provide source metadata for Firefox build
-        run: |
-          git -C engine init -b umbral_browser
-          git -C engine config user.name "Umbral CI"
-          git -C engine config user.email "umbral-ci@users.noreply.github.com"
-          git -C engine add config/milestone.txt
-          git -C engine commit -m "Provide Firefox build metadata"
+        run: bash scripts/download-language-packs.sh
 
       - name: Bootstrap Firefox
         run: |
@@ -110,6 +120,12 @@ jobs:
           ZEN_RELEASE: 1
           ZEN_RELEASE_BRANCH: release
         run: npm run package
+
+      - name: Reclaim space after packaging
+        run: |
+          test -s "$(find dist -maxdepth 1 -name 'zen-*.tar.xz' -print -quit)"
+          rm -rf engine/obj-x86_64-pc-linux-gnu
+          df -h .
 
       - name: Install Flatpak runtimes
         run: |
@@ -131,4 +147,5 @@ jobs:
           name: umbral-linux-x86_64-flatpak
           path: dist/umbral-linux-x86_64.flatpak
           if-no-files-found: error
+          compression-level: 0
           retention-days: 7

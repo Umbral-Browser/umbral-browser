@@ -15,7 +15,7 @@ permissions:
 jobs:
   build-windows-x86_64:
     name: Build Windows x86_64 installer
-    runs-on: warp-ubuntu-latest-x64-16x
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
       CARGO_INCREMENTAL: 0
@@ -59,7 +59,7 @@ jobs:
             libgtk-3-dev libpulse-dev libx11-xcb-dev libxt-dev xvfb lld llvm \
             autoconf autoconf2.13 automake bison cabextract curl cmake flex gawk \
             gcc-multilib git gnupg jq libbz2-dev libexpat1-dev libffi-dev \
-            libncursesw5-dev libsqlite3-dev libssl-dev libtool libucl-dev libxml2-dev \
+            libncurses-dev libsqlite3-dev libssl-dev libtool libucl-dev libxml2-dev \
             msitools ninja-build openssh-client p7zip-full pkg-config procps \
             python3-requests python3-toml scons subversion tar unzip uuid-dev wget zip \
             zlib1g-dev aria2 zstd file
@@ -73,7 +73,18 @@ jobs:
         run: npm run surfer -- ci --brand release --display-version "$DISPLAY_VERSION"
 
       - name: Download pinned Firefox source and build dependencies
+        env:
+          CI_SKIP_INIT: "1"
         run: npm run download
+
+      - name: Provide source metadata for Windows build
+        shell: bash
+        run: |
+          git -C engine init -b umbral_browser
+          git -C engine config user.name "Umbral CI"
+          git -C engine config user.email "umbral-ci@users.noreply.github.com"
+          git -C engine add config/milestone.txt
+          git -C engine commit -m "Provide Firefox build metadata"
 
       - name: Set up the Windows cross toolchain
         run: |
@@ -82,7 +93,7 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get -o Acquire::Retries=3 install -y python3-pip autoconf autoconf2.13 \
             automake bison build-essential cabextract curl cmake flex gawk gcc-multilib \
-            git gnupg jq libbz2-dev libexpat1-dev libffi-dev libncursesw5-dev \
+            git gnupg jq libbz2-dev libexpat1-dev libffi-dev libncurses-dev \
             libsqlite3-dev libssl-dev libtool libucl-dev libxml2-dev msitools ninja-build \
             openssh-client p7zip-full pkg-config procps python3-requests python3-toml \
             scons subversion tar unzip uuid uuid-dev wget zip zlib1g-dev aria2
@@ -162,15 +173,6 @@ jobs:
             echo 'At least 30 GiB free is required for the Windows object directory and package.' >&2
             exit 1
           fi
-
-      - name: Provide source metadata for Windows build
-        shell: bash
-        run: |
-          git -C engine init -b umbral_browser
-          git -C engine config user.name "Umbral CI"
-          git -C engine config user.email "umbral-ci@users.noreply.github.com"
-          git -C engine add config/milestone.txt
-          git -C engine commit -m "Provide Firefox build metadata"
 
       - name: Build Windows x86_64
         env:
