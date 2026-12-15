@@ -329,8 +329,58 @@ html|setting-group:is([data-subcategory="layout"], [groupid="support"], [groupid
   }
 }
 
-#umbralAISettings {
+#umbralAISettings,
+#umbralSearxngSettings {
   max-width: 720px;
+  min-width: 0;
+}
+
+#umbralSearxngSettings {
+  margin-block: 20px;
+  padding: 18px;
+  border: 1px solid var(--border-color-subtle, color-mix(in srgb, currentColor 18%, transparent));
+  border-radius: 12px;
+}
+
+#umbralSearxngSettings > html|h2 {
+  margin-block: 0 4px;
+}
+
+#umbralSearxngSettings > hbox {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block-start: 10px;
+}
+
+#umbralSearxngSettings html|label,
+.umbral-ai-fields html|label[for] {
+  margin-block: 14px 6px;
+  font-weight: 600;
+}
+
+#umbralSearxngUrl,
+.umbral-ai-fields html|input:not([type="checkbox"]) {
+  min-height: 36px;
+  min-width: 0;
+  padding-inline: 10px;
+  border-radius: 8px;
+}
+
+.umbral-ai-clear-key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-block: 10px;
+}
+
+#umbralAISave {
+  align-self: flex-start;
+  margin-block-start: 12px;
+}
+
+#umbralAIConfigStatus:empty,
+#umbralSearxngStatus:empty {
+  margin: 0;
 }
 
 #umbralAISettings input:not([type="checkbox"]),

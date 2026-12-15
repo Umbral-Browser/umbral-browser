@@ -1,20 +1,20 @@
 diff --git a/browser/extensions/newtab/prerendered/umbral-home.css b/browser/extensions/newtab/prerendered/umbral-home.css
 new file mode 100644
-index 0000000000..7c17ca8334
+index 0000000000..29cf18f367
 --- /dev/null
 +++ b/browser/extensions/newtab/prerendered/umbral-home.css
-@@ -0,0 +1,428 @@
+@@ -0,0 +1,500 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 +
 +:root {
 +  color-scheme: light dark;
-+  --umbral-page: light-dark(#f6f3ec, #121212);
-+  --umbral-ink: light-dark(#241f1a, #f4efe6);
-+  --umbral-muted: light-dark(#6a6258, #b7b0a4);
-+  --umbral-card: light-dark(rgb(28 24 18 / 4%), rgb(255 255 255 / 5%));
-+  --umbral-line: light-dark(rgb(28 24 18 / 14%), rgb(255 255 255 / 14%));
++  --umbral-page: light-dark(#faf8f8, #151418);
++  --umbral-ink: light-dark(#28212d, #f7f3fa);
++  --umbral-muted: light-dark(#685f70, #bcb4c5);
++  --umbral-card: light-dark(rgb(255 255 255 / 70%), rgb(255 255 255 / 4%));
++  --umbral-line: light-dark(rgb(63 27 76 / 12%), rgb(255 255 255 / 12%));
 +}
 +
 +* {
@@ -23,24 +23,27 @@ index 0000000000..7c17ca8334
 +
 +html,
 +body {
-+  height: 100%;
++  min-height: 100%;
 +  margin: 0;
 +}
 +
 +body {
-+  min-height: 100%;
++  min-height: 100vh;
 +  display: flex;
 +  flex-direction: column;
-+  background: var(--umbral-page);
++  background:
++    radial-gradient(ellipse at 38% 0%, light-dark(#fce9ee, #321923), transparent 50%),
++    radial-gradient(ellipse at 72% 12%, light-dark(#eee7fb, #251c36), transparent 55%),
++    var(--umbral-page);
 +  color: var(--umbral-ink);
 +  font: 13px/1.4 system-ui, sans-serif;
 +}
 +
 +main {
-+  flex: 1;
++  margin-block-start: auto;
 +  display: grid;
 +  place-items: center;
-+  padding: 48px 24px 24px;
++  padding: 16px 24px 0;
 +}
 +
 +#umbral-shortcuts {
@@ -49,22 +52,23 @@ index 0000000000..7c17ca8334
 +  --shortcut-ink: light-dark(#242428, #eeeeef);
 +  --shortcut-muted: light-dark(#626269, #b8b8bf);
 +  --shortcut-border: light-dark(#d7d7dc, #3b3b40);
-+  --shortcut-accent: light-dark(#654578, #b99acb);
++  --shortcut-accent: light-dark(#782452, #f3adce);
 +  width: min(580px, calc(100% - 40px));
-+  margin: 12px auto 32px;
++  margin: 0 auto auto;
++  padding-block-end: 32px;
 +  color: var(--shortcut-ink);
 +  text-align: center;
 +}
 +
 +#umbral-shortcuts h1 {
-+  margin: 0 0 12px;
-+  font-size: 12px;
++  margin: 0 0 8px;
++  font-size: 15px;
 +  font-weight: 600;
-+  color: var(--shortcut-muted);
++  color: var(--umbral-ink);
 +}
 +
 +#umbral-shortcuts-empty {
-+  max-width: 340px;
++  max-width: 460px;
 +  margin: 0 auto 20px;
 +  color: var(--shortcut-muted);
 +}
@@ -146,6 +150,40 @@ index 0000000000..7c17ca8334
 +  font-size: 26px;
 +  font-weight: 300;
 +  color: var(--shortcut-accent);
++}
++
++/* Keep the first action compact until the shortcut grid has content. */
++#umbral-shortcuts-list:has(.shortcut-add-item:only-child) {
++  grid-template-columns: minmax(0, max-content);
++}
++
++.shortcut-add-item:only-child {
++  border-style: solid;
++  border-radius: 999px;
++  background: var(--shortcut-surface);
++  color: var(--shortcut-accent);
++  box-shadow: 0 2px 6px rgb(27 12 35 / 6%);
++}
++
++.shortcut-add-item:only-child .shortcut-link {
++  flex-direction: row;
++  gap: 8px;
++  min-height: 44px;
++  padding: 8px 20px;
++}
++
++.shortcut-add-item:only-child .shortcut-icon {
++  width: auto;
++  height: auto;
++  border: none;
++  background: none;
++  font: 400 21px/1 system-ui;
++}
++
++.shortcut-add-item:only-child .shortcut-name {
++  min-height: 0;
++  font-size: 13px;
++  font-weight: 600;
 +}
 +
 +.shortcut-menu {
@@ -282,7 +320,8 @@ index 0000000000..7c17ca8334
 +}
 +
 +.shortcut-actions button[type="submit"] {
-+  background: var(--shortcut-hover);
++  background: var(--shortcut-accent);
++  color: var(--shortcut-surface);
 +}
 +
 +.shortcut-menu-actions button:disabled,
@@ -299,7 +338,9 @@ index 0000000000..7c17ca8334
 +}
 +
 +.logo {
-+  width: 180px;
++  width: clamp(144px, 26vh, 204px);
++  max-width: 100%;
++  mix-blend-mode: screen;
 +  height: auto;
 +}
 +
@@ -314,26 +355,32 @@ index 0000000000..7c17ca8334
 +
 +  .logo-light {
 +    display: block;
++    mix-blend-mode: multiply;
++    filter: brightness(1.055);
 +  }
 +}
 +
 +.cards {
-+  display: flex;
-+  justify-content: center;
-+  align-items: stretch;
-+  gap: 12px;
-+  margin: 0;
-+  padding: 0 24px 28px;
++  display: grid;
++  grid-template-columns: repeat(3, minmax(0, 1fr));
++  width: min(720px, calc(100% - 32px));
++  margin: 24px auto clamp(16px, 4vh, 40px);
++  padding: 16px 0;
++  border: 1px solid var(--umbral-line);
++  border-radius: 18px;
++  background: var(--umbral-card);
 +}
 +
 +.card {
-+  position: relative;
-+  width: 148px;
-+  margin: 0;
-+  padding: 10px 12px;
-+  border: 1px solid var(--umbral-line);
-+  border-radius: 10px;
-+  background: var(--umbral-card);
++  display: flex;
++  flex-direction: column;
++  gap: 6px;
++  padding-inline: clamp(12px, 2vw, 22px);
++  overflow-wrap: anywhere;
++}
++
++.card + .card {
++  border-inline-start: 1px solid var(--umbral-line);
 +}
 +
 +.card-heading {
@@ -346,8 +393,8 @@ index 0000000000..7c17ca8334
 +
 +.card h2 {
 +  margin: 0;
-+  font-size: 11px;
-+  font-weight: 560;
++  font-size: 12px;
++  font-weight: 500;
 +  letter-spacing: 0.01em;
 +  color: var(--umbral-muted);
 +}
@@ -376,9 +423,9 @@ index 0000000000..7c17ca8334
 +.card-tooltip {
 +  position: absolute;
 +  z-index: 2;
-+  top: calc(100% + 6px);
-+  right: 0;
-+  width: 210px;
++  bottom: calc(100% + 8px);
++  inset-inline-start: 0;
++  width: min(242px, calc(100vw - 64px));
 +  padding: 8px 10px;
 +  border: 1px solid var(--umbral-line);
 +  border-radius: 8px;
@@ -399,25 +446,43 @@ index 0000000000..7c17ca8334
 +  opacity: 1;
 +}
 +
-+.card p.metric {
-+  margin: 3px 0 0;
-+}
-+
 +.card p {
-+  margin: 6px 0 0;
-+  font-size: 13px;
++  margin: auto 0 0;
++  font-size: 16px;
 +  font-weight: 600;
++  font-variant-numeric: tabular-nums;
 +}
 +
-+@media (max-width: 560px) {
++.card p[data-l10n-id="umbral-home-no-data"] {
++  font-size: 14px;
++  font-weight: 500;
++  color: var(--umbral-muted);
++}
++
++@media (max-width: 640px) {
 +  .cards {
-+    flex-direction: column;
-+    align-items: center;
++    grid-template-columns: minmax(0, 1fr);
++    padding: 0 14px;
++    margin-block-start: 0;
 +  }
-+}
 +
++  .card {
++    flex-direction: row;
++    align-items: center;
++    justify-content: space-between;
++    padding: 12px 0;
++  }
 +
-+@media (max-width: 560px) {
++  .card + .card {
++    border-inline-start: 0;
++    border-block-start: 1px solid var(--umbral-line);
++  }
++
++  .card p {
++    margin: 0;
++    text-align: end;
++  }
++
 +  .shortcut-menu-actions {
 +    position: fixed;
 +    inset-inline: 16px;
@@ -430,5 +495,12 @@ index 0000000000..7c17ca8334
 +  .shortcut-menu summary {
 +    width: 40px;
 +    height: 40px;
++  }
++}
++
++@media (forced-colors: active) {
++  .logo {
++    filter: none;
++    mix-blend-mode: normal;
 +  }
 +}
