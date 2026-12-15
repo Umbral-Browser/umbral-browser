@@ -76,20 +76,15 @@ jobs:
           npm run surfer -- ci --brand release --display-version "$DISPLAY_VERSION"
 
       - name: Download Firefox source and build dependencies
-        env:
-          # Only mach needs Git metadata. Avoid indexing the entire Firefox tree.
-          CI_SKIP_INIT: "1"
         run: npm run download
 
-      - name: Provide source metadata for Firefox build
+      - name: Configure Firefox source metadata
         run: |
-          git -C engine init -b umbral_browser
-          git -C engine config user.name "Umbral CI"
-          git -C engine config user.email "umbral-ci@users.noreply.github.com"
+          # Taskgraph hashes toolchain inputs through Git, so the complete
+          # Firefox tree must remain indexed after Surfer initializes it.
           git -C engine remote add origin https://github.com/zen-browser/desktop.git
-          git -C engine add config/milestone.txt
-          git -C engine add -f taskcluster/scripts/misc/fetch-onnxruntime-deps.sh
-          git -C engine commit -m "Provide Firefox build metadata for Taskgraph"
+          git -C engine log -1 --format='Firefox source commit: %h %s'
+          git -C engine ls-files taskcluster/scripts/misc/fetch-crx3.py python/mozboot/mozboot/android.py
 
       - name: Set up Rust
         run: |
