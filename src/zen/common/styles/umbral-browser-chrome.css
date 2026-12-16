@@ -440,3 +440,23 @@
     pointer-events: none !important;
   }
 }
+
+/* Give the vertical tab strip its own inset surface. Compact mode already
+   overlays this surface and provides its edge-hover reveal behavior. */
+:root:not([customizing]):not([inDOMFullscreen="true"]):not([popup-window]) {
+  & #navigator-toolbox #titlebar {
+    margin: 8px 4px 8px 8px;
+    border: 1px solid light-dark(rgb(0 0 0 / 10%), rgb(255 255 255 / 10%));
+    border-radius: 16px;
+    background: light-dark(#f2f1f3, #1d1b20);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 14%);
+  }
+
+  &[zen-right-side="true"] #navigator-toolbox #titlebar {
+    margin-inline: 4px 8px;
+  }
+
+  &[zen-compact-mode="true"] #navigator-toolbox #titlebar {
+    margin: 0;
+  }
+}

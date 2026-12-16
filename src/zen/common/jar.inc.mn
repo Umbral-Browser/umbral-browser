@@ -40,3 +40,6 @@
         content/browser/zen-styles/zen-panels/bookmarks.css                     (../../zen/common/styles/zen-panels/bookmarks.css)
         content/browser/zen-styles/zen-panels/print.css                         (../../zen/common/styles/zen-panels/print.css)
         content/browser/zen-styles/zen-panels/dialog.css                        (../../zen/common/styles/zen-panels/dialog.css)
+        content/browser/umbral-version.html                                     (../../zen/common/umbral-version.html)
+        content/browser/umbral-version.css                                      (../../zen/common/umbral-version.css)
+        content/browser/umbral-version.js                                       (../../zen/common/umbral-version.js)

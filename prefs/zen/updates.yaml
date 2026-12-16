@@ -14,3 +14,16 @@
 
 - name: app.update.url.details
   value: "https://github.com/Martin08ABM/umbral-browser"
+
+# Keep update and release-note pages local to Umbral.
+- name: startup.homepage_override_url
+  value: "chrome://browser/content/umbral-version.html?v=%VERSION%"
+
+- name: app.releaseNotesURL
+  value: "chrome://browser/content/umbral-version.html?v=%VERSION%"
+
+- name: app.releaseNotesURL.aboutDialog
+  value: "chrome://browser/content/umbral-version.html?v=%VERSION%"
+
+- name: app.releaseNotesURL.prompt
+  value: "chrome://browser/content/umbral-version.html?v=%VERSION%"
