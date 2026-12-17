@@ -362,7 +362,7 @@ index 0000000000..29cf18f367
 +
 +.cards {
 +  display: grid;
-+  grid-template-columns: repeat(3, minmax(0, 1fr));
++  grid-template-columns: repeat(2, minmax(0, 1fr));
 +  width: min(720px, calc(100% - 32px));
 +  margin: 24px auto clamp(16px, 4vh, 40px);
 +  padding: 16px 0;

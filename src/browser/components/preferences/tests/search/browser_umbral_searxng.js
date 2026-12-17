@@ -29,6 +29,22 @@ add_task(async function test_umbral_searxng_controls_in_redesigned_preferences()
     gBrowser.contentDocument.getElementById("umbralSearxngRemove"),
     "The remove action is available in the redesigned Preferences pane"
   );
+  const doc = gBrowser.contentDocument;
+  const card = doc.getElementById("umbralSearxngSettings");
+  await TestUtils.waitForCondition(
+    () => !card.hidden && doc.defaultView.getComputedStyle(card).display !== "none",
+    "SearXNG is visible in Search"
+  );
+  await doc.defaultView.gotoPref("privacy");
+  await TestUtils.waitForCondition(
+    () => card.hidden && doc.defaultView.getComputedStyle(card).display === "none",
+    "SearXNG is hidden outside Search"
+  );
+  await doc.defaultView.gotoPref("search");
+  await TestUtils.waitForCondition(
+    () => !card.hidden && doc.defaultView.getComputedStyle(card).display !== "none",
+    "SearXNG returns when reopening Search"
+  );
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
   if (tab.isConnected) {
     BrowserTestUtils.removeTab(tab);

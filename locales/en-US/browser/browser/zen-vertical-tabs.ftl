@@ -83,3 +83,6 @@ umbral-sidebar-home =
 umbral-focus-bookmarks-key =
     .key = B
     .modifiers = alt,shift
+
+umbral-dismiss-bookmark-import =
+    .label = Not now

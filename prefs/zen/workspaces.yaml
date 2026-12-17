@@ -6,7 +6,7 @@
   value: false
 
 - name: zen.workspaces.hide-default-container-indicator
-  value: true
+  value: false
 
 - name: zen.workspaces.force-container-workspace
   value: false

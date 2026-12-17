@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000000..acf01efdd5
 --- /dev/null
 +++ b/browser/components/newtab/test/browser/browser_umbral_privacy_stats.js
-@@ -0,0 +1,188 @@
+@@ -0,0 +1,176 @@
 +/* Any copyright is dedicated to the Public Domain.
 + * http://creativecommons.org/publicdomain/zero/1.0/ */
 +
@@ -19,24 +19,19 @@ index 0000000000..acf01efdd5
 +      content.document.getElementById(id)?.textContent.trim() ?? null;
 +    return {
 +      visibility: content.document.visibilityState,
++      adsCardPresent: !!content.document.getElementById("umbral-home-ads-count"),
 +      trackers: text("umbral-home-trackers-count"),
-+      cookies: text("umbral-home-ads-count"),
 +      status: text("umbral-home-ublock-status"),
 +      trackerLabel: text("umbral-home-trackers-etp-label"),
-+      cookieLabel: content.document.querySelector('[data-l10n-id="umbral-home-ads-blocked"]')?.textContent.trim(),
 +      trackerPeriod: text("umbral-home-trackers-period"),
 +      cookiePeriod: text("umbral-home-cookies-period"),
 +      trackerTooltip: text("umbral-home-trackers-tooltip"),
-+      cookieTooltip: text("umbral-home-ads-tooltip"),
 +      trackerDescription: content.document
 +        .getElementById("umbral-home-trackers-info")
 +        ?.getAttribute("aria-describedby"),
 +      trackerInfoLabel: content.document
 +        .getElementById("umbral-home-trackers-info")
 +        ?.getAttribute("aria-label"),
-+      cookieDescription: content.document
-+        .getElementById("umbral-home-cookies-info")
-+        ?.getAttribute("aria-describedby"),
 +      trackerValueLabel: content.document
 +        .getElementById("umbral-home-trackers-count")
 +        ?.getAttribute("data-l10n-id"),
@@ -64,17 +59,14 @@ index 0000000000..acf01efdd5
 +    const page = await readHomepage(tab.linkedBrowser);
 +
 +    Assert.equal(page.trackers, "12");
-+    Assert.equal(page.cookies, "No data");
++    Assert.ok(!page.adsCardPresent, "The unavailable ads card is absent");
 +    Assert.equal(page.trackerLabel, "Trackers blocked");
-+    Assert.equal(page.cookieLabel, "Ads blocked");
 +    Assert.equal(page.trackerPeriod, null);
 +    Assert.equal(page.cookiePeriod, null);
 +    Assert.ok(page.trackerTooltip.includes("excluding private browsing"));
 +    Assert.ok(page.trackerTooltip.includes("registered profiles"));
 +    Assert.ok(page.trackerTooltip.includes("update later"));
-+    Assert.ok(page.cookieTooltip.includes("not available"));
 +    Assert.equal(page.trackerDescription, "umbral-home-trackers-tooltip");
-+    Assert.equal(page.cookieDescription, undefined);
 +    Assert.notEqual(page.trackerValueLabel, "umbral-home-no-data");
 +
 +    await BrowserTestUtils.removeTab(tab);
@@ -93,7 +85,6 @@ index 0000000000..acf01efdd5
 +    const tab = await openHomepage();
 +    const page = await readHomepage(tab.linkedBrowser);
 +    Assert.equal(page.trackers, "0");
-+    Assert.equal(page.cookies, "No data");
 +    await BrowserTestUtils.removeTab(tab);
 +  } finally {
 +    PrivacyMetricsService.getHomepageStats = original;
@@ -145,7 +136,6 @@ index 0000000000..acf01efdd5
 +    const tab = await openHomepage();
 +    const page = await readHomepage(tab.linkedBrowser);
 +    Assert.equal(page.trackers, "No data");
-+    Assert.equal(page.cookies, "No data");
 +    await BrowserTestUtils.removeTab(tab);
 +  } finally {
 +    PrivacyMetricsService.getHomepageStats = original;
@@ -160,7 +150,6 @@ index 0000000000..acf01efdd5
 +    const tab = await openHomepage();
 +    const page = await readHomepage(tab.linkedBrowser);
 +    Assert.equal(page.trackers, "No data");
-+    Assert.equal(page.cookies, "No data");
 +    await BrowserTestUtils.removeTab(tab);
 +  } finally {
 +    await SpecialPowers.popPrefEnv();
@@ -183,7 +172,6 @@ index 0000000000..acf01efdd5
 +      return (await readHomepage(tab.linkedBrowser)).trackers === "12";
 +    }, "Private homepage displays saved totals");
 +    const page = await readHomepage(tab.linkedBrowser);
-+    Assert.equal(page.cookies, "No data");
 +    Assert.ok(page.trackerTooltip.includes("registered profiles"));
 +    Assert.ok(page.trackerTooltip.includes("update later"));
 +    await BrowserTestUtils.removeTab(tab);

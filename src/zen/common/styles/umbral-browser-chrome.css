@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* Fixed rows stay in the content column, so the page starts under their
+/* Fixed rows span the window, so the sidebar and page start under their
    real height. Autohide lifts the same wrapper out of flow and only then
    paints it over the page. Zen compact mode owns the toolbar when it is
    set to hide it, and then this attribute stays off. DOM fullscreen keeps
@@ -11,13 +11,33 @@
   --umbral-chrome-pad-block: 5px;
   --umbral-chrome-pad-inline: 10px;
   --umbral-chrome-gap: 6px;
-  --urlbar-height: 34px;
+  --urlbar-height: 28px;
+  --umbral-window-surface: light-dark(var(--zen-main-browser-background), color-mix(in srgb, var(--zen-main-browser-background) 65%, black));
 
-  & #zen-appcontent-wrapper {
+  & #zen-main-app-wrapper {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--umbral-window-surface) !important;
+  }
+
+  & #browser {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  & #zen-tabbox-wrapper {
+    margin: 0 !important;
+  }
+
+  /* The page area must remain opaque while a page is blank or loading. */
+  & #tabbrowser-tabpanels {
+    background: var(--umbral-window-surface) !important;
   }
 
   & #zen-appcontent-navbar-wrapper {
+    anchor-name: --umbral-window-toolbar;
     position: relative !important;
     inset: auto !important;
     top: auto !important;
@@ -138,7 +158,7 @@
 
   & #urlbar {
     --urlbar-container-height: var(--urlbar-height) !important;
-    --urlbar-height: 34px !important;
+    --urlbar-height: 28px !important;
   }
 
   & #urlbar-input {
@@ -170,19 +190,6 @@
     overflow: visible;
     visibility: visible;
     pointer-events: auto;
-  }
-
-  &[umbral-urlbar-autohide]:not([umbral-on-home])
-    #zen-appcontent-navbar-wrapper:not([umbral-chrome-open])
-    #PersonalToolbar {
-    min-height: 0 !important;
-    max-height: 0 !important;
-    height: 0 !important;
-    padding: 0 !important;
-    opacity: 0;
-    overflow: hidden;
-    visibility: hidden;
-    pointer-events: none;
   }
 
   &[umbral-urlbar-autohide]:not([umbral-on-home]) #nav-bar {
@@ -252,6 +259,21 @@
     margin: 0 !important;
     align-self: center !important;
     background: transparent !important;
+  }
+}
+
+/* Zen's compact sidebar is fixed to the window and would otherwise ignore
+   the space occupied by the full-width toolbar. Follow the toolbar's actual
+   bottom edge, including bookmarks and the auto-hidden state. */
+@media -moz-pref("zen.view.compact.hide-tabbar") or -moz-pref("zen.view.use-single-toolbar") {
+  :root[umbral-browser-chrome][zen-compact-mode="true"]:not([customizing]):not([inDOMFullscreen="true"]) {
+    & #navigator-toolbox:not([animate="true"]) {
+      position-anchor: --umbral-window-toolbar;
+      top: anchor(bottom, 0px) !important;
+      bottom: 8px !important;
+      height: auto !important;
+      margin-top: 0 !important;
+    }
   }
 }
 
@@ -441,22 +463,128 @@
   }
 }
 
-/* Give the vertical tab strip its own inset surface. Compact mode already
-   overlays this surface and provides its edge-hover reveal behavior. */
+/* Shared surfaces follow the browser theme and its accent, including private
+   windows. Keep the address field one step brighter than the frame. */
+:root {
+  --umbral-panel-solid: light-dark(color-mix(in srgb, var(--zen-colors-tertiary, Canvas) 90%, black 10%), color-mix(in srgb, var(--zen-colors-tertiary, Canvas) 75%, black));
+  --umbral-panel-surface: var(--umbral-panel-solid);
+  --umbral-toolbar-solid: color-mix(in srgb, var(--umbral-panel-solid) 94%, light-dark(black, white) 6%);
+  --umbral-toolbar-surface: var(--umbral-toolbar-solid);
+  --umbral-field-surface: color-mix(in srgb, var(--umbral-toolbar-solid) 86%, light-dark(black, white) 14%);
+  --umbral-panel-border: light-dark(rgb(35 22 42 / 20%), rgb(255 255 255 / 20%));
+  --umbral-panel-shadow: 0 4px 18px rgb(0 0 0 / 10%);
+  --umbral-panel-radius: 14px;
+}
+
+/* Compact mode can supply an acrylic backdrop of its own. Keep the browser
+   surfaces opaque there too. */
+:root:not([customizing]):not([inDOMFullscreen="true"]) {
+  & #navigator-toolbox #titlebar,
+  & #nav-bar,
+  & #PersonalToolbar,
+  & #navigator-toolbox .zen-toolbar-background {
+    backdrop-filter: none !important;
+  }
+
+  & #navigator-toolbox .zen-toolbar-background {
+    background: var(--umbral-panel-solid) !important;
+  }
+}
+
+/* Compact mode already overlays the sidebar and handles edge-hover reveal. */
 :root:not([customizing]):not([inDOMFullscreen="true"]):not([popup-window]) {
   & #navigator-toolbox #titlebar {
-    margin: 8px 4px 8px 8px;
-    border: 1px solid light-dark(rgb(0 0 0 / 10%), rgb(255 255 255 / 10%));
-    border-radius: 16px;
-    background: light-dark(#f2f1f3, #1d1b20);
-    box-shadow: 0 6px 24px rgb(0 0 0 / 14%);
+    margin: 6px 4px 6px 6px;
+    border: 1px solid var(--umbral-panel-border);
+    border-radius: var(--umbral-panel-radius);
+    background: var(--umbral-panel-surface);
+    box-shadow: var(--umbral-panel-shadow);
   }
 
   &[zen-right-side="true"] #navigator-toolbox #titlebar {
-    margin-inline: 4px 8px;
+    margin-inline: 4px 6px;
   }
 
   &[zen-compact-mode="true"] #navigator-toolbox #titlebar {
     margin: 0;
+    margin-block-start: 6px !important;
+  }
+}
+
+/* The top row echoes the sidebar without merging the address field into it. */
+:root[umbral-browser-chrome]:not([inDOMFullscreen="true"]):not([customizing]) {
+  & #nav-bar {
+    width: 100% !important;
+    margin: 0 !important;
+    border: 1px solid var(--umbral-panel-border);
+    border-radius: 0;
+    background: var(--umbral-toolbar-surface) !important;
+    box-shadow: var(--umbral-panel-shadow);
+  }
+
+  & #urlbar-background {
+    border: 1px solid var(--umbral-panel-border) !important;
+    border-radius: 9px !important;
+    background: var(--umbral-field-surface) !important;
+  }
+
+  & #urlbar:focus-within #urlbar-background {
+    border-color: var(--focus-outline-color, AccentColor) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-outline-color, AccentColor) 28%, transparent) !important;
+  }
+
+  &[umbral-urlbar-autohide]:not([umbral-on-home])
+    #zen-appcontent-navbar-wrapper:not([umbral-chrome-open])
+    #nav-bar:not(:focus-within):not(:has(#urlbar:is(:popover-open, [open], [breakout-extend]))) {
+    margin-block: 0 !important;
+    border-width: 0 !important;
+  }
+}
+
+/* Bookmarks form a second, quieter surface aligned with the navigation row. */
+:root[umbral-browser-chrome]:not([inDOMFullscreen="true"]):not([customizing]) {
+  & #PersonalToolbar:not([collapsed]) {
+    width: 100% !important;
+    margin: 0 !important;
+    border: 1px solid var(--umbral-panel-border);
+    border-radius: var(--umbral-panel-radius);
+    background: var(--umbral-panel-surface) !important;
+    box-shadow: var(--umbral-panel-shadow);
+  }
+
+}
+
+:root[umbral-browser-chrome]:not([inDOMFullscreen="true"]):not([customizing]) {
+  /* Adjacent rows read as one floating panel when bookmarks are visible. */
+  & #zen-appcontent-navbar-container:has(#PersonalToolbar:not([collapsed])) #nav-bar {
+    margin-bottom: 0 !important;
+    border-radius: 0;
+  }
+
+  & #PersonalToolbar:not([collapsed]) {
+    margin-top: 0 !important;
+    border-top: 1px solid var(--umbral-panel-border);
+    border-radius: 0;
+  }
+
+  &[umbral-bookmark-import-dismissed] #PersonalToolbar #import-button,
+  &[umbral-bookmark-import-dismissed] #umbral-dismiss-bookmark-import,
+  &[umbral-bookmark-import-dismissed] #personal-toolbar-empty {
+    display: none !important;
+  }
+
+  &[umbral-bookmark-import-dismissed] #PersonalToolbar:not(:has(#PlacesToolbarItems > :is(toolbarbutton, toolbarseparator))) {
+    visibility: collapse !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    padding: 0 !important;
+    margin-block: 0 !important;
+    border-width: 0 !important;
+  }
+
+  &[umbral-bookmark-import-dismissed] #zen-appcontent-navbar-container:not(:has(#PlacesToolbarItems > :is(toolbarbutton, toolbarseparator))) #nav-bar {
+    margin-bottom: 0 !important;
+    border-radius: 0;
   }
 }

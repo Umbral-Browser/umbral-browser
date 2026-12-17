@@ -335,6 +335,10 @@ html|setting-group:is([data-subcategory="layout"], [groupid="support"], [groupid
   min-width: 0;
 }
 
+#umbralSearxngSettings[hidden] {
+  display: none !important;
+}
+
 #umbralSearxngSettings {
   margin-block: 20px;
   padding: 18px;

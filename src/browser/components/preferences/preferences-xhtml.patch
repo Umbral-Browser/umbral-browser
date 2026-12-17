@@ -61,7 +61,7 @@ diff --git a/browser/components/preferences/preferences.xhtml b/browser/componen
          <vbox id="mainPrefPane">
  #include searchResults.inc.xhtml
  #include main.inc.xhtml
-+    <vbox id="umbralSearxngSettings" data-category="paneSearch">
++    <vbox id="umbralSearxngSettings" data-category="paneSearch" hidden="true">
 +      <html:h2 data-l10n-id="zen-searxng-title" />
 +      <html:p data-l10n-id="zen-searxng-description" />
 +      <html:label for="umbralSearxngUrl" data-l10n-id="zen-searxng-url-label" />

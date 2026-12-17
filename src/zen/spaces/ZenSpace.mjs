@@ -74,6 +74,7 @@ export class nsZenWorkspace extends MozXULElement {
           <toolbarbutton class="toolbarbutton-1 chromeclass-toolbar-additional zen-workspaces-actions" context="zenWorkspaceMoreActions" />
         </vbox>
         <arrowscrollbox orient="vertical" class="workspace-arrowscrollbox">
+          <vbox class="zen-workspace-tabs-section zen-workspace-controls-section" hidden="true" />
           <vbox class="zen-workspace-tabs-section zen-workspace-pinned-tabs-section" hide-separator="true">
             <html:div class="zen-tab-group-start space-fake-collapsible-start" style="order: -9999;" />
             <hbox class="pinned-tabs-container-separator">
@@ -142,7 +143,12 @@ export class nsZenWorkspace extends MozXULElement {
       this,
       "_showNewTabButtonTop",
       "zen.view.show-newtab-button-top",
-      false
+      false,
+      () => {
+        if (this.#hasConnected) {
+          this.#placeWorkspaceControls();
+        }
+      }
     );
     const onContainersPrefChanged = () => {
       if (this.#hasConnected) {
@@ -189,6 +195,7 @@ export class nsZenWorkspace extends MozXULElement {
     this.tabsContainer = this.querySelector(
       ".zen-workspace-normal-tabs-section"
     );
+    this.#placeWorkspaceControls();
     this.indicator = this.querySelector(".zen-current-workspace-indicator");
     this.pinnedTabsContainer = this.querySelector(
       ".zen-workspace-pinned-tabs-section"
@@ -270,28 +277,10 @@ export class nsZenWorkspace extends MozXULElement {
 
     this.scrollbox._getScrollableElements = () => {
       const children = [
+        ...this.querySelector(".zen-workspace-controls-section").children,
         ...this.pinnedTabsContainer.children,
         ...this.tabsContainer.children,
       ];
-      if (this._showNewTabButtonTop) {
-        // Move the perifery to the first non-pinned tab
-        const periphery = this.tabsContainer.querySelector(
-          "#tabbrowser-arrowscrollbox-periphery"
-        );
-        if (periphery) {
-          const firstNonPinnedTabIndex = children.findIndex(
-            child => gBrowser.isTab(child) && !child.pinned
-          );
-          if (firstNonPinnedTabIndex > -1) {
-            // Change to new location and remove from the old one on the list
-            const peripheryIndex = children.indexOf(periphery);
-            if (peripheryIndex > -1) {
-              children.splice(peripheryIndex, 1);
-            }
-            children.splice(firstNonPinnedTabIndex, 0, periphery);
-          }
-        }
-      }
       return Array.prototype.filter.call(
         children,
         this.scrollbox._canScrollToElement,
@@ -369,6 +358,20 @@ export class nsZenWorkspace extends MozXULElement {
     this.#setupHomeButton();
     this.#setupContainersButton();
     this.#setupNewTabButtonVisibility();
+  }
+
+  #placeWorkspaceControls() {
+    const controls = this.querySelector(".zen-workspace-controls-section");
+    const periphery = this.querySelector("#tabbrowser-arrowscrollbox-periphery");
+    if (!controls || !periphery || !this.tabsContainer) {
+      return;
+    }
+    controls.hidden = !this._showNewTabButtonTop;
+    if (this._showNewTabButtonTop) {
+      controls.appendChild(periphery);
+    } else {
+      this.tabsContainer.prepend(periphery);
+    }
   }
 
   /**

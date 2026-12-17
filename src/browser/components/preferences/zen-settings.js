@@ -853,7 +853,7 @@ var gUmbralAISettings = {
  * after the user presses Add / update; the search provider itself never gets
  * suggestions or text typed before submission.
  */
-const UmbralSearxng = {
+const UmbralSearxngSettings = {
   ID_PREF: "umbral.search.searxng.engineId",
   URL_PREF: "umbral.search.searxng.openSearchUrl",
   pendingHTTPURL: "",
@@ -1080,10 +1080,10 @@ const UmbralSearxng = {
   },
 };
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", () => UmbralSearxng.init(), {
+if (typeof UmbralSearxng === "undefined" && document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => UmbralSearxngSettings.init(), {
     once: true,
   });
-} else {
-  UmbralSearxng.init();
+} else if (typeof UmbralSearxng === "undefined") {
+  UmbralSearxngSettings.init();
 }

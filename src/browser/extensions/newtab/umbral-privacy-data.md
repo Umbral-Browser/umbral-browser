@@ -1,10 +1,9 @@
 # Umbral homepage privacy data
 
 The tracker card reads the Firefox `TrackingDBService` aggregate for
-`TRACKERS_ID`. The ads card shows “No data”: tracking cookies are not ads,
-and uBlock Origin’s blocked request total also includes non-ad requests and
-does not establish the required private-browsing exclusion. A reliable
-ads-only source is not currently available. The service still reads
+`TRACKERS_ID`. The homepage does not show an ads count: tracking cookies are not ads, and
+uBlock Origin’s blocked request total includes non-ad requests and does not
+establish the required private-browsing exclusion. The service still reads
 `TRACKING_COOKIES_ID` for its existing consumers. Each stored unit is a classified
 third-party-origin entry from a content-blocking log, not an ad, network
 request, or unique domain. The database stores only category, count, and UTC

@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000000..ea3e2626e1
 --- /dev/null
 +++ b/browser/extensions/newtab/prerendered/umbral-home.html
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,78 @@
 +<!doctype html>
 +<!-- This Source Code Form is subject to the terms of the Mozilla Public
 +   - License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -17,7 +17,7 @@ index 0000000000..ea3e2626e1
 +      http-equiv="Content-Security-Policy"
 +      content="default-src 'none'; img-src chrome:; style-src resource:; script-src 'none'; object-src 'none';"
 +    />
-+    <title data-l10n-id="umbral-home-title">Umbral</title>
++    <title data-l10n-id="umbral-home-title">New Tab</title>
 +    <link rel="localization" href="browser/umbralHome.ftl" />
 +    <link rel="icon" type="image/png" sizes="32x32" href="chrome://branding/content/icon32.png" />
 +    <link rel="icon" type="image/png" sizes="64x64" href="chrome://branding/content/icon64.png" />
@@ -67,14 +67,6 @@ index 0000000000..ea3e2626e1
 +      </dialog>
 +    </section>
 +    <section class="cards" data-l10n-id="umbral-home-cards">
-+      <article class="card">
-+        <div class="card-heading">
-+          <h2 data-l10n-id="umbral-home-ads-blocked">Ads blocked</h2>
-+          <button class="tooltip-trigger" type="button" data-l10n-id="umbral-home-ads-info" aria-describedby="umbral-home-ads-tooltip"><span aria-hidden="true">i</span></button>
-+          <span class="card-tooltip" id="umbral-home-ads-tooltip" role="tooltip" data-l10n-id="umbral-home-ads-tooltip">A reliable count of blocked ads is not available.</span>
-+        </div>
-+        <p class="metric" id="umbral-home-ads-count" aria-live="polite" data-l10n-id="umbral-home-no-data">No data</p>
-+      </article>
 +      <article class="card">
 +        <div class="card-heading">
 +          <h2 id="umbral-home-trackers-etp-label" data-l10n-id="umbral-home-trackers-blocked">Trackers blocked</h2>
