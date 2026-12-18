@@ -113,3 +113,21 @@ add_task(async function test_homepage_is_visible() {
   Assert.greater(browser.getBoundingClientRect().height, 0, "The homepage browser has a visible area");
   BrowserTestUtils.removeTab(tab);
 });
+
+add_task(async function test_tabs_are_tracked_with_controls_above_folders() {
+  await SpecialPowers.pushPrefEnv({ set: [["zen.view.show-newtab-button-top", true]] });
+  const first = await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:blank");
+  const second = await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:blank");
+  try {
+    gBrowser.tabContainer._invalidateCachedTabs();
+    Assert.ok(gBrowser.tabContainer.allTabs.includes(first), "First new tab is tracked");
+    Assert.ok(gBrowser.tabContainer.allTabs.includes(second), "Last new tab is tracked");
+    await BrowserTestUtils.switchTab(gBrowser, first);
+    await BrowserTestUtils.switchTab(gBrowser, second);
+    Assert.equal(gBrowser.selectedTab, second, "Last tab can be selected");
+  } finally {
+    BrowserTestUtils.removeTab(second);
+    BrowserTestUtils.removeTab(first);
+    await SpecialPowers.popPrefEnv();
+  }
+});

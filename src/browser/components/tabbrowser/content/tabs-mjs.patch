@@ -77,7 +77,8 @@ index 8eb1b924c40b5d6e23bbaee8ff3551e66eb3a18b..9847afe81b99ce03fa47c2b18c7d2924
 -    let unpinnedChildren = Array.from(this.arrowScrollbox.children);
 +    let unpinnedChildren = gZenWorkspaces.tabboxChildren;
      // remove arrowScrollbox periphery element.
-     unpinnedChildren.pop();
+-    unpinnedChildren.pop();
++    unpinnedChildren = unpinnedChildren.filter(child => child.id !== "tabbrowser-arrowscrollbox-periphery");
  
      // explode tab groups and split view wrappers
      // Iterate backwards over the array to preserve indices while we modify
