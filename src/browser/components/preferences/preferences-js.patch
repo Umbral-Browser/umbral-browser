@@ -1,5 +1,5 @@
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
-index 3d1fb3e7de7a0e8e42155cc12170c8c8fbe141f5..0ff5de30e83b35c80e604efab8d1e972c8b955c0 100644
+index 3d1fb3e7de..0d0f2da933 100644
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
 @@ -125,6 +125,7 @@ ChromeUtils.defineLazyGetter(this, "gSubDialog", function () {
@@ -24,15 +24,16 @@ index 3d1fb3e7de7a0e8e42155cc12170c8c8fbe141f5..0ff5de30e83b35c80e604efab8d1e972
        this._initted = true;
        let template = document.getElementById("template-" + categoryName);
 -      if (template && !srdSectionPrefs.all) {
-+      if (template && (!srdSectionPrefs.all || categoryName.startsWith("paneZen") || categoryName === "paneUmbralAI")) {
++      if (template && (!srdSectionPrefs.all || categoryName.startsWith("paneZen") || categoryName.startsWith("paneUmbral"))) {
          // Replace the template element with the nodes inside of it.
          template.replaceWith(template.content);
  
-@@ -586,6 +589,8 @@ function init_all() {
+@@ -586,6 +589,9 @@ function init_all() {
      document.getElementById("category-general").hidden = false;
      document.getElementById("nav-separator").hidden = true;
    }
 +  register_module("paneZenMarketplace", gZenMarketplaceManager);
++  register_module("paneUmbral", gUmbralSettings);
 +  register_module("paneUmbralAI", gUmbralAISettings);
  
    // Restore the cached Firefox Labs nav button visibility so it shows

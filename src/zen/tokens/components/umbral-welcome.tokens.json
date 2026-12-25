@@ -1,0 +1,105 @@
+{
+  "$rootAttribute": "zen-welcome-stage",
+  "size": {
+    "--umbral-welcome-theme-min-height": { "value": "140px" },
+    "--umbral-welcome-preview-height": { "value": "92px" },
+    "--umbral-welcome-small-min-height": { "value": "420px" },
+    "--umbral-welcome-small-size": { "value": "calc(100% - 24px)" },
+    "--umbral-welcome-compact-size": { "value": "calc(100% - 32px)" },
+    "--umbral-welcome-compact-min-height": { "value": "480px" },
+    "--umbral-welcome-compact-min-width": { "value": "680px" },
+    "--umbral-welcome-primary-width": { "value": "168px" },
+    "--umbral-welcome-description-measure": { "value": "46rem" },
+    "--umbral-welcome-heading-height": { "value": "115px" },
+    "--umbral-welcome-rail-logo-size": { "value": "126px" },
+    "--umbral-welcome-panel-min-height": { "value": "440px" },
+    "--umbral-welcome-height": { "value": "min(700px, calc(100% - 56px))" },
+    "--umbral-welcome-width": { "value": "min(1080px, calc(100% - 56px))" },
+    "--umbral-welcome-intro-measure": { "value": "38rem" },
+    "--umbral-welcome-logo-size": { "value": "clamp(148px, 23vw, 208px)" },
+    "--umbral-welcome-intro-width": {
+      "value": "min(680px, calc(100% - 48px))"
+    },
+    "--umbral-welcome-min-height": { "value": "500px" },
+    "--umbral-welcome-min-width": { "value": "760px" }
+  },
+  "space": {
+    "--umbral-welcome-space-1-2rem": { "value": "1.2rem" },
+    "--umbral-welcome-space-1rem": { "value": "1rem" },
+    "--umbral-welcome-space-1-25rem": { "value": "1.25rem" },
+    "--umbral-welcome-space-1-1rem": { "value": "1.1rem" },
+    "--umbral-welcome-space-0-45rem": { "value": "0.45rem" },
+    "--umbral-welcome-space-1-05rem": { "value": "1.05rem" },
+    "--umbral-welcome-space-0-9rem": { "value": "0.9rem" },
+    "--umbral-welcome-space-0-85rem": { "value": "0.85rem" },
+    "--umbral-welcome-space-0-8rem": { "value": "0.8rem" },
+    "--umbral-welcome-space-0-55rem": { "value": "0.55rem" },
+    "--umbral-welcome-space-0-7rem": { "value": "0.7rem" },
+    "--umbral-welcome-space-0-2rem": { "value": "0.2rem" },
+    "--umbral-welcome-space-0-15rem": { "value": "0.15rem" },
+    "--umbral-welcome-space-0-35rem": { "value": "0.35rem" },
+    "--umbral-welcome-main-padding": {
+      "value": "2.1rem clamp(1.5rem, 4vw, 3.3rem) 1.7rem"
+    },
+    "--umbral-welcome-space-2rem": { "value": "2rem" },
+    "--umbral-welcome-space-2-8rem": { "value": "2.8rem" },
+    "--umbral-welcome-rail-padding": { "value": "2.2rem 1.55rem 1.6rem" },
+    "--umbral-welcome-space-0-4rem": { "value": "0.4rem" },
+    "--umbral-welcome-space-1-15rem": { "value": "1.15rem" }
+  },
+  "font-weight": {
+    "--umbral-welcome-summary-weight": { "value": "660" },
+    "--umbral-welcome-choice-weight": { "value": "620" },
+    "--umbral-welcome-engine-weight": { "value": "700" },
+    "--umbral-welcome-page-weight": { "value": "670" },
+    "--umbral-welcome-step-weight": { "value": "570" },
+    "--umbral-welcome-title-weight": { "value": "680" }
+  },
+  "box-shadow": {
+    "--umbral-welcome-preview-system-shadow": {
+      "value": "inset 0 0 0 1px rgb(70 70 76 / 25%)"
+    },
+    "--umbral-welcome-preview-dark-shadow": {
+      "value": "inset 0 0 0 1px rgb(255 255 255 / 12%)"
+    },
+    "--umbral-welcome-preview-light-shadow": {
+      "value": "inset 0 0 0 1px rgb(35 35 40 / 13%)"
+    },
+    "--umbral-welcome-focus-shadow": { "external": true },
+    "--umbral-welcome-step-shadow": {
+      "value": "0 0 0 4px light-dark(rgb(84 36 119 / 9%), rgb(237 113 139 / 16%))"
+    }
+  },
+  "background-color": {
+    "--umbral-welcome-preview-dark": { "value": "#111214" },
+    "--umbral-welcome-preview-light": { "value": "#f1f1f2" },
+    "--umbral-welcome-search-hover": {
+      "value": "light-dark(#e8e8ea, #303135)"
+    },
+    "--umbral-welcome-search-surface": {
+      "value": "light-dark(#f0f0f1, #202124)"
+    },
+    "--umbral-welcome-engine-surface": {
+      "value": "light-dark(#e6e6e8, #303135)"
+    }
+  },
+  "font-size": {
+    "--umbral-welcome-status-font-size": { "value": "0.84rem" },
+    "--umbral-welcome-search-font-size": { "value": "0.88rem" },
+    "--umbral-welcome-engine-font-size": { "value": "1.05rem" },
+    "--umbral-welcome-step-font-size": { "value": "0.95rem" },
+    "--umbral-welcome-description-font-size": { "value": "0.98rem" },
+    "--umbral-welcome-page-title-font-size": {
+      "value": "clamp(1.65rem, 2.6vw, 2.2rem)"
+    },
+    "--umbral-welcome-intro-font-size": { "value": "1.1rem" },
+    "--umbral-welcome-note-font-size": { "value": "0.82rem" },
+    "--umbral-welcome-index-font-size": { "value": "0.8rem" },
+    "--umbral-welcome-title-font-size": {
+      "value": "clamp(2.1rem, 4vw, 3.3rem)"
+    }
+  },
+  "opacity": {
+    "--umbral-welcome-engine-opacity": { "value": "0.14" }
+  }
+}

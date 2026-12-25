@@ -1,0 +1,135 @@
+diff --git a/toolkit/components/extensions/test/xpcshell/test_ext_storage_local.js b/toolkit/components/extensions/test/xpcshell/test_ext_storage_local.js
+index c529e68207..943b75da20 100644
+--- a/toolkit/components/extensions/test/xpcshell/test_ext_storage_local.js
++++ b/toolkit/components/extensions/test/xpcshell/test_ext_storage_local.js
+@@ -85,3 +85,130 @@ add_task(async function test_storage_local_file_get_bytes_in_use() {
+     test_get_bytes_in_use("local", false)
+   );
+ });
++
++add_task(async function test_umbral_storage_batch_is_atomic() {
++  const { ExtensionStorageLocalIDB } = ChromeUtils.importESModule(
++    "resource://gre/modules/ExtensionStorageIDB.sys.mjs"
++  );
++  const db = await ExtensionStorageLocalIDB.open(
++    "umbral-storage-" + Services.uuid.generateUUID(),
++    1
++  );
++  try {
++    Assert.equal(await db.set({}), null);
++    const data = Object.fromEntries(
++      Array.from({ length: 128 }, (_, i) => ["key-" + i, { i }])
++    );
++    Object.assign(data, { zero: 0, flag: false, empty: "", nothing: null });
++    await db.set(data);
++    Assert.deepEqual(await db.get([...Object.keys(data), "zero", "absent"]), data);
++    Assert.deepEqual(
++      await db.get({ zero: 1, missing: "default", flag: true, nothing: 5 }),
++      { zero: 0, missing: "default", flag: false, nothing: null }
++    );
++    const changes = await db.set({ zero: 1, "key-0": "updated" });
++    Assert.deepEqual(changes.zero, { oldValue: 0, newValue: 1 });
++    Assert.deepEqual(changes["key-0"], {
++      oldValue: { i: 0 },
++      newValue: "updated",
++    });
++
++    await Assert.rejects(
++      db.set({ zero: 2, flag: () => {} }),
++      /clone|serialize/i,
++      "A later cloning failure aborts all writes"
++    );
++    await Assert.rejects(
++      db.set(
++        { zero: 3, missing: true },
++        {
++          serialize(name, anonymizedName, value) {
++            if (name === "new/missing") {
++              throw new Error("serialization failure");
++            }
++            return value;
++          },
++        }
++      ),
++      /serialization failure/,
++      "A serialization failure also aborts all writes"
++    );
++    Assert.deepEqual(await db.get(["zero", "flag", "missing"]), {
++      zero: 1,
++      flag: false,
++    });
++    Assert.equal((await db.getKeys()).length, Object.keys(data).length);
++    await db.clear();
++    Assert.ok(await db.isEmpty());
++  } finally {
++    db.close();
++  }
++});
++
++add_task(async function test_umbral_storage_nested_loop() {
++  const { ExtensionStorageLocalIDB } = ChromeUtils.importESModule(
++    "resource://gre/modules/ExtensionStorageIDB.sys.mjs"
++  );
++  const db = await ExtensionStorageLocalIDB.open(
++    "umbral-storage-loop-" + Services.uuid.generateUUID(),
++    1
++  );
++  try {
++    // At startup a nested loop can process IDB events before the caller's
++    // pending promises resume. Wait for the actual transaction, without
++    // relying on machine speed or a particular extension's startup order.
++    let ended;
++    const transaction = db.transaction.bind(db);
++    db.transaction = (...args) => {
++      const wrapped = transaction(...args);
++      const end = () => {
++        ended = true;
++      };
++      wrapped.transaction.addEventListener("complete", end);
++      wrapped.transaction.addEventListener("abort", end);
++      return wrapped;
++    };
++    function nested(operation) {
++      ended = false;
++      const timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
++      let expired = false;
++      timer.initWithCallback(
++        () => {
++          expired = true;
++        },
++        5000,
++        Ci.nsITimer.TYPE_ONE_SHOT
++      );
++      try {
++        const pending = operation();
++        Services.tm.spinEventLoopUntil(
++          "test_umbral_storage_nested_loop",
++          () => ended || expired
++        );
++        Assert.ok(ended, "The transaction finished inside the nested loop");
++        return pending;
++      } finally {
++        timer.cancel();
++      }
++    }
++
++    const data = { a: 1, b: false, c: null, d: "" };
++    await nested(() => db.set(data));
++    Assert.deepEqual(await nested(() => db.get(Object.keys(data))), data);
++    Assert.deepEqual(await nested(() => db.get()), data);
++    Assert.deepEqual(await nested(() => db.getKeys()), Object.keys(data));
++    Assert.deepEqual(
++      await nested(() => db.remove(["b", "c", "missing", "b"])),
++      { b: { oldValue: false }, c: { oldValue: null } }
++    );
++    Assert.equal(await nested(() => db.remove("missing")), null);
++    Assert.deepEqual(await nested(() => db.clear()), {
++      a: { oldValue: 1 },
++      d: { oldValue: "" },
++    });
++    Assert.equal(await nested(() => db.clear()), null);
++    Assert.ok(await db.isEmpty());
++  } finally {
++    db.close();
++  }
++});

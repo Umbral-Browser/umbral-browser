@@ -17,12 +17,12 @@ support-files = [
 
 ["browser_browser_toolbar.js"]
 
-["browser_umbral_toolbar_layout.js"]
-
 ["browser_tab_loading_indicator.js"]
 
 ["browser_tab_renamer.js"]
 
 ["browser_toasts.js"]
+
+["browser_umbral_toolbar_layout.js"]
 
 ["browser_zen_commands.js"]

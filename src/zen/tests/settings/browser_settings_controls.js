@@ -196,15 +196,39 @@ add_task(async function test_performance_settings() {
 });
 
 add_task(async function test_update_settings() {
-  if (!AppConstants.MOZ_UPDATER) {
+  const win = await openSettingsWindow();
+  const doc = win.document;
+  const installed = doc.getElementById("umbral-settings-current-version");
+  await doc.l10n.translateElements([installed]);
+  ok(
+    installed.textContent.includes(AppConstants.MOZ_APP_VERSION_DISPLAY),
+    "The installed Umbral version is shown even without the automatic installer"
+  );
+  for (const action of ["open-umbral-settings", "open-umbral-ai-settings"]) {
+    const button = doc.querySelector(`button[data-action="${action}"]`);
+    ok(
+      button?.hasAttribute("data-opens-preferences") &&
+        button.textContent.trim(),
+      `The ${action} link is connected to its preferences pane`
+    );
+  }
+  if (
+    !AppConstants.MOZ_UPDATER ||
+    Services.sysinfo.getProperty("isPackagedApp") ||
+    !Services.policies.isAllowed("appUpdate") ||
+    !Services.prefs.getStringPref("app.update.url", "")
+  ) {
+    ok(
+      doc.getElementById("zen-settings-updates").hidden,
+      "Installation options are unavailable"
+    );
+    await BrowserTestUtils.closeWindow(win);
     return;
   }
   const { UpdateUtils } = ChromeUtils.importESModule(
     "resource://gre/modules/UpdateUtils.sys.mjs"
   );
   const wasAutomatic = await UpdateUtils.getAppUpdateAutoEnabled();
-  const win = await openSettingsWindow();
-  const doc = win.document;
   ok(!doc.getElementById("zen-settings-updates").hidden, "Updates are shown");
   const version = doc.getElementById("zen-settings-update-version");
   await doc.l10n.translateElements([version]);

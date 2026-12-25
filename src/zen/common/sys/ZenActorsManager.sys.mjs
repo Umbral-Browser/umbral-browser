@@ -35,6 +35,42 @@ let JSWINDOWACTORS = {
       "about:preferences",
     ],
   },
+  UmbralCosmetic: {
+    child: {
+      esModuleURI: "resource:///actors/UmbralCosmeticChild.sys.mjs",
+      events: { pageshow: {}, pagehide: {} },
+    },
+    messageManagerGroups: ["browsers"],
+    remoteTypes: ["web"],
+    safeForUntrustedWebProcess: true,
+    onAddActor(register, unregister) {
+      // No actor, events or DOM observers on sites outside the exact opt-in
+      // list. A newly added host takes effect on its next page load.
+      if (Services.appinfo.inSafeMode) {
+        return;
+      }
+      const pref = "umbral.cosmetic.hosts";
+      const update = () => {
+        unregister();
+        const hosts = Services.prefs.getStringPref(pref, "");
+        if (!hosts || hosts === "[]") {
+          return;
+        }
+        const { readSites } = ChromeUtils.importESModule(
+          "chrome://browser/content/UmbralSiteRules.sys.mjs"
+        );
+        this.matches = readSites().flatMap(host => [
+          "https://" + host + "/*",
+          "http://" + host + "/*",
+        ]);
+        if (this.matches.length) {
+          register();
+        }
+      };
+      Services.prefs.addObserver(pref, update);
+      update();
+    },
+  },
   ZenContentHandler: {
     parent: {
       esModuleURI: "resource:///actors/ZenContentHandlerParent.sys.mjs",

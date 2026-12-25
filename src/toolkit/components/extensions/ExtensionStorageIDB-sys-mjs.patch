@@ -1,0 +1,237 @@
+diff --git a/toolkit/components/extensions/ExtensionStorageIDB.sys.mjs b/toolkit/components/extensions/ExtensionStorageIDB.sys.mjs
+index 62f98863ec..fe70d7127e 100644
+--- a/toolkit/components/extensions/ExtensionStorageIDB.sys.mjs
++++ b/toolkit/components/extensions/ExtensionStorageIDB.sys.mjs
+@@ -316,6 +316,49 @@ export class ExtensionStorageLocalIDB extends IndexedDB {
+     return cursor.done;
+   }
+
++  /**
++   * Submit requests while IDB is active, either at transaction creation or
++   * inside a success handler. During startup a nested event loop can let the
++   * transaction finish before an awaited promise resumes. Preserve the first
++   * error, including synchronous cloning or serialization failures.
++   *
++   * @param {IDBTransactionMode} mode
++   * @param {Function} enqueue Receives the native store and request helper.
++   */
++  async #runTransaction(mode, enqueue) {
++    const transaction = this.transaction(IDB_DATA_STORENAME, mode);
++    let failure;
++    function abort(error) {
++      failure ??= error;
++      transaction.abort();
++    }
++    function request(operation, onSuccess) {
++      operation.onerror = () => {
++        failure ??= operation.error;
++      };
++      if (onSuccess) {
++        operation.onsuccess = () => {
++          try {
++            onSuccess(operation.result);
++          } catch (error) {
++            abort(error);
++          }
++        };
++      }
++    }
++
++    try {
++      enqueue(transaction.objectStore(IDB_DATA_STORENAME).store, request);
++    } catch (error) {
++      abort(error);
++    }
++    try {
++      await transaction.promiseComplete();
++    } catch (error) {
++      throw failure ?? error;
++    }
++  }
++
+   /**
+    * Asynchronously sets the values of the given storage items.
+    *
+@@ -338,42 +381,23 @@ export class ExtensionStorageLocalIDB extends IndexedDB {
+   async set(items, { serialize } = {}) {
+     const changes = {};
+     let changed = false;
+-
+-    // Explicitly create a transaction, so that we can explicitly abort it
+-    // as soon as one of the put requests fails.
+-    const transaction = this.transaction(IDB_DATA_STORENAME, "readwrite");
+-    const objectStore = transaction.objectStore(IDB_DATA_STORENAME);
+-    const transactionCompleted = transaction.promiseComplete();
+-
+     if (!serialize) {
+       serialize = (name, anonymizedName, value) => value;
+     }
+-
+-    for (let key of Object.keys(items)) {
+-      try {
+-        let oldValue = await objectStore.get(key);
+-
+-        await objectStore.put(items[key], key);
+-
+-        changes[key] = {
+-          oldValue:
+-            oldValue && serialize(`old/${key}`, `old/<anonymized>`, oldValue),
+-          newValue: serialize(`new/${key}`, `new/<anonymized>`, items[key]),
+-        };
+-        changed = true;
+-      } catch (err) {
+-        transactionCompleted.catch(() => {
+-          // We ignore this rejection because we are explicitly aborting the transaction,
+-          // the transaction.error will be null, and we throw the original error below.
++    await this.#runTransaction("readwrite", (store, request) => {
++      for (const key of Object.keys(items)) {
++        request(store.get(key), oldValue => {
++          const value = items[key];
++          request(store.put(value, key));
++          changes[key] = {
++            oldValue:
++              oldValue && serialize(`old/${key}`, `old/<anonymized>`, oldValue),
++            newValue: serialize(`new/${key}`, `new/<anonymized>`, value),
++          };
++          changed = true;
+         });
+-        transaction.abort();
+-
+-        throw err;
+       }
+-    }
+-
+-    await transactionCompleted;
+-
++    });
+     return changed ? changes : null;
+   }
+
+@@ -406,31 +430,26 @@ export class ExtensionStorageLocalIDB extends IndexedDB {
+
+     const result = {};
+
+-    // Retrieve all the stored data using a cursor when browser.storage.local.get()
+-    // has been called with no keys.
+-    if (keys == null) {
+-      const cursor = await this.objectStore(
+-        IDB_DATA_STORENAME,
+-        "readonly"
+-      ).openCursor();
+-      while (!cursor.done) {
+-        result[cursor.key] = cursor.value;
+-        await cursor.continue();
++    await this.#runTransaction("readonly", (store, request) => {
++      if (keys == null) {
++        request(store.openCursor(), cursor => {
++          if (cursor) {
++            result[cursor.key] = cursor.value;
++            cursor.continue();
++          }
++        });
++        return;
+       }
+-    } else {
+-      const objectStore = this.objectStore(IDB_DATA_STORENAME);
+-      for (let key of keys) {
+-        const storedValue = await objectStore.get(key);
+-        if (storedValue === undefined) {
+-          if (defaultValues && defaultValues[key] !== undefined) {
++      for (const key of keys) {
++        request(store.get(key), value => {
++          if (value !== undefined) {
++            result[key] = value;
++          } else if (defaultValues && defaultValues[key] !== undefined) {
+             result[key] = defaultValues[key];
+           }
+-        } else {
+-          result[key] = storedValue;
+-        }
++        });
+       }
+-    }
+-
++    });
+     return result;
+   }
+
+@@ -457,16 +476,7 @@ export class ExtensionStorageLocalIDB extends IndexedDB {
+    *          Returns an array of keys.
+    */
+   async getKeys() {
+-    const cursor = await this.objectStore(
+-      IDB_DATA_STORENAME,
+-      "readonly"
+-    ).openCursor();
+-    const keys = [];
+-    while (!cursor.done) {
+-      keys.push(cursor.key);
+-      await cursor.continue();
+-    }
+-    return keys;
++    return this.objectStore(IDB_DATA_STORENAME, "readonly").getAllKeys();
+   }
+
+   /**
+@@ -489,24 +499,17 @@ export class ExtensionStorageLocalIDB extends IndexedDB {
+     const changes = {};
+     let changed = false;
+
+-    const objectStore = this.objectStore(IDB_DATA_STORENAME, "readwrite");
+-
+-    let promises = [];
+-
+-    for (let key of keys) {
+-      promises.push(
+-        objectStore.getKey(key).then(async foundKey => {
+-          if (foundKey === key) {
++    await this.#runTransaction("readwrite", (store, request) => {
++      for (const key of new Set(keys)) {
++        request(store.openCursor(key), cursor => {
++          if (cursor && cursor.key === key) {
++            changes[key] = { oldValue: cursor.value };
++            request(cursor.delete());
+             changed = true;
+-            changes[key] = { oldValue: await objectStore.get(key) };
+-            return objectStore.delete(key);
+           }
+-        })
+-      );
+-    }
+-
+-    await Promise.all(promises);
+-
++        });
++      }
++    });
+     return changed ? changes : null;
+   }
+
+@@ -520,16 +523,18 @@ export class ExtensionStorageLocalIDB extends IndexedDB {
+     const changes = {};
+     let changed = false;
+
+-    const objectStore = this.objectStore(IDB_DATA_STORENAME, "readwrite");
+-
+     try {
+-      const cursor = await objectStore.openCursor();
+-      while (!cursor.done) {
+-        changes[cursor.key] = { oldValue: cursor.value };
+-        changed = true;
+-        await cursor.continue();
+-      }
+-      await objectStore.clear();
++      await this.#runTransaction("readwrite", (store, request) => {
++        request(store.openCursor(), cursor => {
++          if (cursor) {
++            changes[cursor.key] = { oldValue: cursor.value };
++            changed = true;
++            cursor.continue();
++          } else {
++            request(store.clear());
++          }
++        });
++      });
+     } catch (err) {
+       // Error names expected to be raised on known corrupted storage
+       // issues that storage.local.clear method may be hitting.

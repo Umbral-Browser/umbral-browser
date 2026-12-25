@@ -51,7 +51,10 @@ async function applyUmbralDefaultSearch() {
   applying = true;
   try {
     const SearchService = loadSearchService();
-    if (!SearchService.isInitialized || !SearchService.hasSuccessfullyInitialized) {
+    if (
+      !SearchService.isInitialized ||
+      !SearchService.hasSuccessfullyInitialized
+    ) {
       return;
     }
     const storedId = storedEngineId(SearchService, "defaultEngineId");
@@ -125,7 +128,10 @@ function onSearchService(subject, topic, data) {
 function onQuit() {
   quitting = true;
   Services.obs.removeObserver(onSearchService, "browser-search-service");
-  Services.obs.removeObserver(onDelayedStartup, "browser-delayed-startup-finished");
+  Services.obs.removeObserver(
+    onDelayedStartup,
+    "browser-delayed-startup-finished"
+  );
   Services.obs.removeObserver(onQuit, "quit-application-granted");
 }
 

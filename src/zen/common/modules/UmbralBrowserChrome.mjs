@@ -21,7 +21,6 @@ class UmbralBrowserChrome {
   #chromePopupOpen = false;
   #customizableUIListener = null;
   #navBarOrigin = null;
-  #welcomeObserver = null;
 
   init() {
     const wrapper = document.getElementById("zen-appcontent-navbar-wrapper");
@@ -34,8 +33,13 @@ class UmbralBrowserChrome {
     }
     this.#wired = true;
     // Migrate existing profiles once; later user choices remain untouched.
-    if (!Services.prefs.getBoolPref("umbral.bookmarks.newtab-migrated", false)) {
-      Services.prefs.setStringPref("browser.toolbars.bookmarks.visibility", "newtab");
+    if (
+      !Services.prefs.getBoolPref("umbral.bookmarks.newtab-migrated", false)
+    ) {
+      Services.prefs.setStringPref(
+        "browser.toolbars.bookmarks.visibility",
+        "newtab"
+      );
       Services.prefs.setBoolPref("umbral.bookmarks.newtab-migrated", true);
     }
     if (!document.getElementById("umbral-chrome-hotspot")) {
@@ -138,65 +142,14 @@ class UmbralBrowserChrome {
     };
     gCustomizableUI.addListener(this.#customizableUIListener);
     this.place();
-    const { AddonManager } = ChromeUtils.importESModule(
-      "resource://gre/modules/AddonManager.sys.mjs"
-    );
-    AddonManager.getAllAddons().then(() => {
-      window.setTimeout(() => {
+    // CustomizableUI already notifies us when an extension adds or moves an
+    // action. Only recheck the initial layout if startup is still in progress.
+    if (!window.gBrowserInit?.delayedStartupFinished) {
+      window.delayedStartupPromise.then(() => {
         if (!window.closed) {
           this.place();
         }
-      }, 2000);
-    });
-    const refreshAfterStartup = subject => {
-      if (subject !== window) {
-        return;
-      }
-      Services.obs.removeObserver(
-        refreshAfterStartup,
-        "browser-delayed-startup-finished"
-      );
-      this.place();
-    };
-    if (window.gBrowserInit?.delayedStartupFinished) {
-      this.place();
-    } else {
-      Services.obs.addObserver(
-        refreshAfterStartup,
-        "browser-delayed-startup-finished"
-      );
-    }
-    // During the welcome flow Firefox computes toolbar overflow while the
-    // toolbox is hidden. Recompute once the welcome stage is removed, then
-    // let the native overflow manager settle before routing extension actions.
-    const refreshExtensionPlacement = () => {
-      window.requestAnimationFrame(() =>
-        window.requestAnimationFrame(() => {
-          if (window.closed) return;
-          // The welcome completion animation restores the toolbox and window
-          // geometry at the same time. Give those styles a moment to settle.
-          window.setTimeout(() => {
-            if (window.closed) return;
-            window.dispatchEvent(new Event("resize"));
-            window.setTimeout(() => this.place(), 350);
-          }, 350);
-        })
-      );
-    };
-    this.#welcomeObserver = new MutationObserver(() => {
-      if (document.documentElement.hasAttribute("zen-welcome-stage")) {
-        return;
-      }
-      this.#welcomeObserver?.disconnect();
-      this.#welcomeObserver = null;
-      refreshExtensionPlacement();
-    });
-    this.#welcomeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["zen-welcome-stage"],
-    });
-    if (!document.documentElement.hasAttribute("zen-welcome-stage")) {
-      window.setTimeout(refreshExtensionPlacement, 2000);
+      });
     }
     this.#syncPage();
 
@@ -211,7 +164,6 @@ class UmbralBrowserChrome {
       "unload",
       () => {
         modeObserver.disconnect();
-        this.#welcomeObserver?.disconnect();
         if (this.#customizableUIListener) {
           gCustomizableUI.removeListener(this.#customizableUIListener);
         }
@@ -220,6 +172,29 @@ class UmbralBrowserChrome {
         window.clearTimeout(this.#hideTimer);
       },
       { once: true }
+    );
+  }
+
+  /**
+   * The welcome wizard hides the toolbox while Firefox computes overflow.
+   * Recompute it only after that wizard actually restored the window.
+   */
+  onWelcomeFinished() {
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => {
+        if (window.closed) {
+          return;
+        }
+        // The welcome completion animation restores the toolbox and window
+        // geometry at the same time. Give those styles a moment to settle.
+        window.setTimeout(() => {
+          if (window.closed) {
+            return;
+          }
+          window.dispatchEvent(new Event("resize"));
+          window.setTimeout(() => this.place(), 350);
+        }, 350);
+      })
     );
   }
 
@@ -247,11 +222,15 @@ class UmbralBrowserChrome {
 
   returnNavBarAfterCustomization() {
     const nav = document.getElementById("nav-bar");
-    const { parent, nextSibling } = this.#navBarOrigin || {};
-    if (nav && parent?.isConnected && nav.parentElement !== parent) {
-      parent.insertBefore(
+    const { parent: originalParent, nextSibling } = this.#navBarOrigin || {};
+    if (
+      nav &&
+      originalParent?.isConnected &&
+      nav.parentElement !== originalParent
+    ) {
+      originalParent.insertBefore(
         nav,
-        nextSibling?.parentElement === parent ? nextSibling : null
+        nextSibling?.parentElement === originalParent ? nextSibling : null
       );
     }
     this.#navBarOrigin = null;
@@ -273,16 +252,73 @@ class UmbralBrowserChrome {
     }
   }
 
+  #placeExtensionActions(target) {
+    let navbarWidgets;
+    try {
+      navbarWidgets = new Set(gCustomizableUI.getWidgetIdsInArea("nav-bar"));
+    } catch (error) {
+      if (error.message?.includes("Area nav-bar not yet restored")) {
+        return;
+      }
+      throw error;
+    }
+
+    const isOverflowed = node =>
+      node?.closest(
+        "#widget-overflow-list, #overflowed-extensions-list, #zen-overflow-extensions-list"
+      );
+    for (const widgetId of navbarWidgets) {
+      if (!widgetId.endsWith("-browser-action")) {
+        continue;
+      }
+      const action = gCustomizableUI
+        .getWidget(widgetId)
+        ?.forWindow(window).node;
+      if (
+        action?.hasAttribute("data-extensionid") &&
+        !isOverflowed(action) &&
+        !target.contains(action)
+      ) {
+        target.appendChild(action);
+      }
+    }
+    for (const sourceId of [
+      "zen-sidebar-top-buttons-customization-target",
+      "page-action-buttons",
+    ]) {
+      const source = document.getElementById(sourceId);
+      for (const button of source?.querySelectorAll("[data-extensionid]") ||
+        []) {
+        if (navbarWidgets.has(button.id) && !isOverflowed(button)) {
+          target.appendChild(button);
+        }
+      }
+    }
+    const pageActions = document.getElementById("page-action-buttons");
+    for (const button of pageActions?.parentElement?.querySelectorAll(
+      ":scope > [data-extensionid]"
+    ) || []) {
+      if (navbarWidgets.has(button.id) && !isOverflowed(button)) {
+        target.appendChild(button);
+      }
+    }
+  }
+
   /**
    * Puts the real address bar and bookmarks over the content column after
    * Zen has finished its own toolbar layout.
    */
   place() {
-    if (document.documentElement.hasAttribute("customizing") || this.#zenOwnsToolbarHide()) {
+    if (
+      document.documentElement.hasAttribute("customizing") ||
+      this.#zenOwnsToolbarHide()
+    ) {
       this.#syncMode();
       return;
     }
-    const container = document.getElementById("zen-appcontent-navbar-container");
+    const container = document.getElementById(
+      "zen-appcontent-navbar-container"
+    );
     const nav = document.getElementById("nav-bar");
     const bookmarks = document.getElementById("PersonalToolbar");
     const target = document.getElementById("nav-bar-customization-target");
@@ -306,66 +342,26 @@ class UmbralBrowserChrome {
         ["back-button", "forward-button", "stop-reload-button"],
         urlbar
       );
-      if (gCustomizableUI) {
-        let navbarWidgets = null;
-        try {
-          navbarWidgets = new Set(
-            gCustomizableUI.getWidgetIdsInArea("nav-bar")
-          );
-        } catch (error) {
-          if (!error.message?.includes("Area nav-bar not yet restored")) {
-            throw error;
-          }
-        }
-        if (navbarWidgets) {
-          const isOverflowed = node =>
-            node?.closest(
-              "#widget-overflow-list, #overflowed-extensions-list, #zen-overflow-extensions-list"
-            );
-          for (const widgetId of navbarWidgets) {
-            if (!widgetId.endsWith("-browser-action")) {
-              continue;
-            }
-            const action = gCustomizableUI
-              .getWidget(widgetId)
-              ?.forWindow(window).node;
-            if (
-              action?.hasAttribute("data-extensionid") &&
-              !isOverflowed(action) &&
-              !target.contains(action)
-            ) {
-              target.appendChild(action);
-            }
-          }
-          for (const sourceId of [
-            "zen-sidebar-top-buttons-customization-target",
-            "page-action-buttons",
-          ]) {
-            const source = document.getElementById(sourceId);
-            for (const button of
-              source?.querySelectorAll("[data-extensionid]") || []) {
-              if (navbarWidgets.has(button.id) && !isOverflowed(button)) {
-                target.appendChild(button);
-              }
-            }
-          }
-          const pageActions = document.getElementById("page-action-buttons");
-          for (const button of
-            pageActions?.parentElement?.querySelectorAll(
-              ":scope > [data-extensionid]"
-            ) || []) {
-            if (navbarWidgets.has(button.id) && !isOverflowed(button)) {
-              target.appendChild(button);
-            }
-          }
-        }
-      }
-      this.#placeButtons(target, ["unified-extensions-button", "PanelUI-button"]);
+      this.#placeExtensionActions(target);
+      this.#placeButtons(target, [
+        "unified-extensions-button",
+        "PanelUI-button",
+      ]);
     }
     this.#watchLocations();
-    const windowButtons = container?.querySelector(":scope > .titlebar-buttonbox-container");
+    // Zen can put window controls on the sidebar when it switches sides.
+    // Umbral hides that row. Leave controls borrowed by the library alone.
+    const windowButtons =
+      container?.querySelector(":scope > .titlebar-buttonbox-container") ??
+      document.querySelector(
+        "#zen-sidebar-top-buttons > .titlebar-buttonbox-container"
+      );
     if (windowButtons && nav) {
-      nav.appendChild(windowButtons);
+      if (window.gZenVerticalTabsManager?.isWindowsStyledButtons === false) {
+        nav.prepend(windowButtons);
+      } else {
+        nav.appendChild(windowButtons);
+      }
     }
     this.#installControls();
     this.#syncMode();
@@ -390,51 +386,90 @@ class UmbralBrowserChrome {
   }
 
   #installBookmarkImportDismissal() {
-    const toolbar = document.getElementById("PersonalToolbar");
-    if (!toolbar) {
+    const bookmarksToolbar = document.getElementById("PersonalToolbar");
+    if (!bookmarksToolbar) {
       return;
     }
     const pref = "umbral.bookmarks.import-dismissed";
-    const sync = () => document.documentElement.toggleAttribute(
-      "umbral-bookmark-import-dismissed",
-      Services.prefs.getBoolPref(pref, false)
-    );
-    sync();
+    // Share the existing toolbar observer so CSS does not have to search
+    // both the toolbar and its parent for bookmark items on every change.
+    const sync = () => {
+      const root = document.documentElement;
+      const dismissed = Services.prefs.getBoolPref(pref, false);
+      root.toggleAttribute("umbral-bookmark-import-dismissed", dismissed);
+      root.toggleAttribute(
+        "umbral-bookmarks-visible",
+        !bookmarksToolbar.hasAttribute("collapsed")
+      );
+      root.toggleAttribute(
+        "umbral-bookmarks-empty",
+        dismissed &&
+          !bookmarksToolbar.querySelector(
+            "#PlacesToolbarItems > :is(toolbarbutton, toolbarseparator)"
+          )
+      );
+    };
     Services.prefs.addObserver(pref, sync);
 
     const install = () => {
-      const button = toolbar.querySelector("#import-button");
-      if (!button || toolbar.querySelector("#umbral-dismiss-bookmark-import")) {
+      sync();
+      const button = bookmarksToolbar.querySelector("#import-button");
+      if (
+        !button ||
+        bookmarksToolbar.querySelector("#umbral-dismiss-bookmark-import")
+      ) {
         return;
       }
       const dismiss = document.createXULElement("toolbarbutton");
       dismiss.id = "umbral-dismiss-bookmark-import";
       dismiss.classList.add("bookmark-item");
       dismiss.setAttribute("data-l10n-id", "umbral-dismiss-bookmark-import");
-      dismiss.setAttribute("label", Services.locale.appLocaleAsBCP47.startsWith("es") ? "Ahora no" : "Not now");
-      dismiss.addEventListener("command", () => Services.prefs.setBoolPref(pref, true));
-      toolbar.appendChild(dismiss);
+      dismiss.setAttribute(
+        "label",
+        Services.locale.appLocaleAsBCP47.startsWith("es")
+          ? "Ahora no"
+          : "Not now"
+      );
+      dismiss.addEventListener("command", () =>
+        Services.prefs.setBoolPref(pref, true)
+      );
+      bookmarksToolbar.appendChild(dismiss);
       document.l10n?.translateElements([dismiss]);
     };
     const observer = new MutationObserver(install);
-    observer.observe(toolbar, { childList: true, subtree: true });
+    observer.observe(bookmarksToolbar, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["collapsed"],
+    });
     install();
-    toolbar.addEventListener("command", event => {
-      if (!event.target.closest?.("#import-button")) {
-        return;
-      }
-      // The toolbar is moved outside navigator-toolbox, where Firefox normally
-      // handles this command. Handle it here before any unrelated listener.
-      event.stopPropagation();
-      const { MigrationUtils } = ChromeUtils.importESModule("resource:///modules/MigrationUtils.sys.mjs");
-      MigrationUtils.showMigrationWizard(window, {
-        entrypoint: MigrationUtils.MIGRATION_ENTRYPOINTS.BOOKMARKS_TOOLBAR,
-      });
-    }, true);
-    window.addEventListener("unload", () => {
-      observer.disconnect();
-      Services.prefs.removeObserver(pref, sync);
-    }, { once: true });
+    bookmarksToolbar.addEventListener(
+      "command",
+      event => {
+        if (!event.target.closest?.("#import-button")) {
+          return;
+        }
+        // The toolbar is moved outside navigator-toolbox, where Firefox normally
+        // handles this command. Handle it here before any unrelated listener.
+        event.stopPropagation();
+        const { MigrationUtils: migration } = ChromeUtils.importESModule(
+          "resource:///modules/MigrationUtils.sys.mjs"
+        );
+        migration.showMigrationWizard(window, {
+          entrypoint: migration.MIGRATION_ENTRYPOINTS.BOOKMARKS_TOOLBAR,
+        });
+      },
+      true
+    );
+    window.addEventListener(
+      "unload",
+      () => {
+        observer.disconnect();
+        Services.prefs.removeObserver(pref, sync);
+      },
+      { once: true }
+    );
   }
 
   #installControls() {
@@ -444,7 +479,10 @@ class UmbralBrowserChrome {
       item.id = "umbral-context-urlbar-autohide";
       item.setAttribute("type", "checkbox");
       item.setAttribute("autocheck", "false");
-      item.setAttribute("data-l10n-id", "umbral-toolbar-context-autohide-urlbar");
+      item.setAttribute(
+        "data-l10n-id",
+        "umbral-toolbar-context-autohide-urlbar"
+      );
       item.addEventListener("command", () => {
         const enabled = !Services.prefs.getBoolPref(AUTOHIDE_PREF, false);
         Services.prefs.setBoolPref(AUTOHIDE_PREF, enabled);
@@ -529,7 +567,10 @@ class UmbralBrowserChrome {
       const query = spec.indexOf("?");
       return query >= 0 ? spec.slice(0, query) : spec;
     }
-    if ((uri.scheme === "http" || uri.scheme === "https") && spec.endsWith("/")) {
+    if (
+      (uri.scheme === "http" || uri.scheme === "https") &&
+      spec.endsWith("/")
+    ) {
       spec = spec.slice(0, -1);
     }
     return spec;
@@ -543,10 +584,9 @@ class UmbralBrowserChrome {
     const spec = this.#normalizedSpec(uri);
     let homepage = "about:home";
     try {
-      homepage = window.HomePage?.get(window) || Services.prefs.getStringPref(
-        "browser.startup.homepage",
-        homepage
-      );
+      homepage =
+        window.HomePage?.get(window) ||
+        Services.prefs.getStringPref("browser.startup.homepage", homepage);
     } catch (error) {
       homepage = "about:home";
     }
@@ -606,7 +646,11 @@ class UmbralBrowserChrome {
     }
     this.#hideTimer = window.setTimeout(() => {
       const wrapper = document.getElementById("zen-appcontent-navbar-wrapper");
-      if (!wrapper || this.#onHomepage() || !Services.prefs.getBoolPref(AUTOHIDE_PREF, false)) {
+      if (
+        !wrapper ||
+        this.#onHomepage() ||
+        !Services.prefs.getBoolPref(AUTOHIDE_PREF, false)
+      ) {
         return;
       }
       if (this.#busy() || wrapper.matches(":hover")) {
@@ -629,27 +673,23 @@ class UmbralBrowserChrome {
 }
 
 window.gUmbralBrowserChrome = new UmbralBrowserChrome();
-window.addEventListener(
-  "customizationstarting",
-  () =>
-    window.setTimeout(
-      () => window.gUmbralBrowserChrome?.restoreNavBarForCustomization(),
-      0
-    )
+window.addEventListener("customizationstarting", () =>
+  window.setTimeout(
+    () => window.gUmbralBrowserChrome?.restoreNavBarForCustomization(),
+    0
+  )
 );
-window.addEventListener(
-  "customizationending",
-  () =>
-    window.setTimeout(
-      () => window.gUmbralBrowserChrome?.returnNavBarAfterCustomization(),
-      0
-    )
+window.addEventListener("customizationending", () =>
+  window.setTimeout(
+    () => window.gUmbralBrowserChrome?.returnNavBarAfterCustomization(),
+    0
+  )
 );
 
 window.addEventListener(
   "MozBeforeInitialXULLayout",
   () => {
-    gUmbralBrowserChrome.init();
+    window.gUmbralBrowserChrome.init();
   },
   { once: true }
 );

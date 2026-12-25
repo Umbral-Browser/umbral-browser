@@ -1,0 +1,20 @@
+diff --git a/toolkit/components/glean/src/init/viaduct_uploader.rs b/toolkit/components/glean/src/init/viaduct_uploader.rs
+index 28f8d6d06657dd07f48af510f69d860a602fbe60..9d4fe8d4bbc214cf7d4fbcdf581f8566a21d3c0b 100644
+--- a/toolkit/components/glean/src/init/viaduct_uploader.rs
++++ b/toolkit/components/glean/src/init/viaduct_uploader.rs
+@@ -39,6 +39,15 @@ impl PingUploader for ViaductUploader {
+             return UploadResult::done();
+         }
+
++        // A report saved by an older build can reach the upload queue before
++        // UsageReporting initializes. Recheck consent on the upload thread.
++        // Leave explicit requests to delete usage data untouched.
++        if upload_request.ping_name == "usage-reporting"
++            && !static_prefs::pref!("datareporting.usage.uploadEnabled")
++        {
++            return UploadResult::incapable();
++        }
++
+         let debug_tagged = upload_request
+             .headers
+             .iter()

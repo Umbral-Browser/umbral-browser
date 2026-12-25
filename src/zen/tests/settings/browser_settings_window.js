@@ -37,6 +37,43 @@ add_task(async function test_pane_requests_still_reach_firefox_settings() {
   is(countSettingsWindows(), 0, "A pane request doesn't open Zen's window");
 });
 
+add_task(async function test_umbral_settings_links() {
+  for (const [action, fragment, section] of [
+    ["open-umbral-settings", "umbral", "umbralSettings"],
+    ["open-umbral-ai-settings", "umbralAI", "umbralAISettings"],
+  ]) {
+    await BrowserTestUtils.withNewTab("about:mozilla", async () => {
+      const win = await openSettingsWindow();
+      const close = BrowserTestUtils.windowClosed(win);
+      const opening = BrowserTestUtils.waitForNewTab(
+        gBrowser,
+        url => url.startsWith("about:preferences"),
+        true
+      );
+      win.document.querySelector(`[data-action="${action}"]`).click();
+      const tab = await opening;
+      try {
+        await close;
+        await TestUtils.waitForCondition(
+          () =>
+            tab.linkedBrowser.currentURI.spec ==
+            "about:preferences#" + fragment,
+          "The quick settings button targets the requested pane"
+        );
+        await SpecialPowers.spawn(tab.linkedBrowser, [section], async id => {
+          await ContentTaskUtils.waitForCondition(
+            () => content.document.getElementById(id)?.checkVisibility(),
+            "The Umbral section appears in the new tab"
+          );
+        });
+        ok(true, `The ${fragment} section opens from the settings window`);
+      } finally {
+        BrowserTestUtils.removeTab(tab);
+      }
+    });
+  }
+});
+
 add_task(async function test_navigation() {
   const win = await openSettingsWindow();
   const doc = win.document;

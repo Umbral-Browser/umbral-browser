@@ -27,26 +27,30 @@ const HEADER = `/*
 `;
 
 function build() {
-  const sections = new Map();
+  const defaultSelector = ":host(:is(.anonymous-content-host, notification-message)),\n:root";
+  const rules = new Map();
   for (const token of loadZenTokens()) {
     if (token.external) {
       continue;
     }
+    const selector = token.rootAttribute ? `:root[${token.rootAttribute}]` : defaultSelector;
+    if (!rules.has(selector)) {
+      rules.set(selector, new Map());
+    }
+    const sections = rules.get(selector);
     const title = `${token.file.replace(/\.tokens\.json$/, "")}: ${token.group}`;
     if (!sections.has(title)) {
       sections.set(title, []);
     }
     sections.get(title).push(`  ${token.name}: ${cssValue(token)};`);
   }
-  const body = [...sections]
-    .map(([title, lines]) => `  /** ${title} **/\n${lines.join("\n")}`)
-    .join("\n\n");
-  return `${HEADER}
-:host(:is(.anonymous-content-host, notification-message)),
-:root {
-${body}
-}
-`;
+  const styles = [...rules].map(([selector, sections]) => {
+    const body = [...sections]
+      .map(([title, lines]) => `  /** ${title} **/\n${lines.join("\n")}`)
+      .join("\n\n");
+    return `${selector} {\n${body}\n}`;
+  });
+  return `${HEADER}\n${styles.join("\n\n")}\n`;
 }
 
 function read(path) {

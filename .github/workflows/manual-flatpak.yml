@@ -2,11 +2,16 @@ name: Umbral Flatpak
 
 on:
   push:
-    branches: ['**']
+    branches: [main, stable]
+    tags: ['v*']
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
     inputs:
       display_version:
-        description: Version label (defaults to surfer.json)
+        description: Optional check against the version in the repository
         required: false
         type: string
 
@@ -58,7 +63,7 @@ jobs:
             libsqlite3-dev libssl-dev libtool libucl-dev libxml2-dev ninja-build \
             pkg-config procps python3-requests python3-toml scons subversion \
             tar unzip uuid-dev wget zip zlib1g-dev aria2 zstd file \
-            flatpak
+            flatpak appstream appstream-compose
 
           sudo flatpak remote-add --if-not-exists flathub \
             https://flathub.org/repo/flathub.flatpakrepo
@@ -70,10 +75,11 @@ jobs:
         env:
           DISPLAY_VERSION: ${{ inputs.display_version }}
         run: |
-          if [[ -z "$DISPLAY_VERSION" ]]; then
-            DISPLAY_VERSION="$(jq -er '.brands.release.release.displayVersion' surfer.json)"
+          version="$(python3 scripts/umbral_version.py --expect "$DISPLAY_VERSION")"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            python3 scripts/umbral_version.py --tag "$GITHUB_REF_NAME"
           fi
-          npm run surfer -- ci --brand release --display-version "$DISPLAY_VERSION"
+          npm run surfer -- ci --brand release --display-version "$version"
 
       - name: Download Firefox source and build dependencies
         run: npm run download
@@ -116,6 +122,9 @@ jobs:
           ZEN_RELEASE_BRANCH: release
         run: bash .github/workflows/src/release-build.sh
 
+      - name: Verify the two generated browser versions
+        run: python3 scripts/umbral_version.py --engine engine
+
       - name: Package Linux build
         env:
           ZEN_RELEASE: 1
@@ -140,7 +149,25 @@ jobs:
           archive_file="$(find dist -maxdepth 1 -type f -name 'zen-*.tar.xz' -print -quit)"
           test -n "$archive_file"
           bash scripts/build-flatpak.sh "$archive_file"
+          test -s dist/flatpak-build/files/share/app-info/xmls/io.github.martin08abm.umbralbrowser.xml.gz
+          python3 scripts/tests/umbral_package_startup.py dist/flatpak-build/files/umbral/zen
           test -s dist/umbral-linux-x86_64.flatpak
+
+      - name: Test languages, Home, settings, history, session restore and blocking
+        env:
+          UMBRAL_BLOCK_RUNS: 3
+          UMBRAL_BLOCK_WAIT: 0
+          UMBRAL_BLOCK_STARTUP_DELAY: 3
+          MOZ_HEADLESS: 1
+        run: |
+          export UMBRAL_TEST_BINARY="$PWD/dist/flatpak-build/files/umbral/zen"
+          python3 scripts/tests/umbral_locales.py
+          python3 scripts/tests/umbral_features.py
+          python3 scripts/tests/umbral_reporting.py
+          python3 scripts/tests/umbral_shortcuts.py
+          python3 scripts/tests/umbral_ai_history_restart.py
+          python3 scripts/tests/umbral_upgrade.py
+          python3 scripts/tests/umbral_blocking.py
 
       - name: Upload Flatpak artifact
         uses: actions/upload-artifact@v4

@@ -57,6 +57,83 @@ export class ZenContentHandlerChild extends JSWindowActorChild {
   #mouseDownX = null;
   #mouseDownY = null;
 
+  receiveMessage({ name, data }) {
+    if (name !== "Umbral:ReadDraftText") {
+      return null;
+    }
+    const doc = this.document;
+    if (
+      this.browsingContext.parent ||
+      !doc.body ||
+      !doc.nodePrincipal.isContentPrincipal ||
+      !["http:", "https:"].includes(doc.location.protocol)
+    ) {
+      return null;
+    }
+
+    // Read visible text nodes in this document only. Never serialize the DOM,
+    // copy input values, descend into frames, or read the clipboard.
+    let range = null;
+    let root = doc.body;
+    if (data.selection) {
+      const selection = this.contentWindow.getSelection();
+      if (!selection || selection.isCollapsed || selection.rangeCount !== 1) {
+        return null;
+      }
+      range = selection.getRangeAt(0);
+      root = range.commonAncestorContainer;
+      if (root.nodeType === root.TEXT_NODE) {
+        root = root.parentElement;
+      }
+      if (!root || !doc.body.contains(root)) {
+        return null;
+      }
+    }
+    const walker = doc.createTreeWalker(
+      root,
+      this.contentWindow.NodeFilter.SHOW_TEXT
+    );
+    const skip =
+      "form, input, textarea, select, option, button, script, style, noscript, template, [hidden], [inert], [aria-hidden=true], [contenteditable], [role=textbox]";
+    let text = "";
+    let visited = 0;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (++visited > 20000 || text.length >= 4001) {
+        break;
+      }
+      if (range && !range.intersectsNode(node)) {
+        continue;
+      }
+      const element = node.parentElement;
+      if (!element || element.isContentEditable || element.closest(skip)) {
+        continue;
+      }
+      const start = node === range?.startContainer ? range.startOffset : 0;
+      const end = node === range?.endContainer ? range.endOffset : node.length;
+      const value = node
+        .substringData(start, Math.min(end - start, 4001))
+        .replace(/\s+/gu, " ")
+        .trim();
+      if (
+        !value ||
+        !element.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        })
+      ) {
+        continue;
+      }
+      if (text) {
+        text += " ";
+      }
+      text += value;
+    }
+    return {
+      text: text.slice(0, 4001),
+      truncated: text.length > 4000 || visited > 20000,
+    };
+  }
+
   async handleEvent(event) {
     const handler = this[`on_${event.type}`];
     if (typeof handler === "function") {

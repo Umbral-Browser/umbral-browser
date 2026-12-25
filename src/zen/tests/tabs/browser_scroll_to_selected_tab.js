@@ -20,6 +20,29 @@ function selectedIsVisible() {
   return rect.bottom > port.top && rect.top < port.bottom;
 }
 
+// The return button only follows tabs that have been visible for at least
+// one frame. A synchronous rect check can succeed before the first observer
+// callback. Scrolling in that same task then skips the visible state.
+async function waitForVisibleSelection() {
+  const tab = gBrowser.selectedTab;
+  let visible = false;
+  const observer = new IntersectionObserver(
+    entries => {
+      visible = entries.at(-1).isIntersecting;
+    },
+    { root: scrollbox }
+  );
+  observer.observe(tab);
+  try {
+    await TestUtils.waitForCondition(
+      () => visible && gBrowser.selectedTab === tab && selectedIsVisible(),
+      "The selected tab has rendered inside the strip"
+    );
+  } finally {
+    observer.disconnect();
+  }
+}
+
 add_setup(async function () {
   await gZenWorkspaces.promiseInitialized;
   space = gZenWorkspaces.activeWorkspaceElement;
@@ -50,6 +73,7 @@ add_task(async function test_points_up_and_scrolls_back() {
   const tab = gBrowser.visibleTabs[0];
   gBrowser.setIcon(tab, ICON_URL);
   gBrowser.selectedTab = tab;
+  await waitForVisibleSelection();
   scrollbox.ensureElementIsVisible(gBrowser.visibleTabs.at(-1), true);
 
   await TestUtils.waitForCondition(
@@ -84,10 +108,7 @@ add_task(async function test_points_up_and_scrolls_back() {
 
 add_task(async function test_points_down() {
   gBrowser.selectedTab = gBrowser.visibleTabs.at(-1);
-  await TestUtils.waitForCondition(
-    () => selectedIsVisible(),
-    "The selected tab settles into view"
-  );
+  await waitForVisibleSelection();
   scrollbox.scrollbox.scrollTop = 0;
 
   await TestUtils.waitForCondition(
@@ -129,10 +150,7 @@ add_task(async function test_never_offered_for_an_essential() {
     "The tab is set aside as an essential"
   );
   gBrowser.selectedTab = gBrowser.visibleTabs[1];
-  await TestUtils.waitForCondition(
-    () => selectedIsVisible(),
-    "The selected tab settles into view"
-  );
+  await waitForVisibleSelection();
 
   scrollbox.scrollbox.scrollTop = scrollbox.scrollbox.scrollTopMax;
   await TestUtils.waitForCondition(() => !pill.hidden, "The pill is showing");
@@ -211,10 +229,7 @@ add_task(async function test_never_offered_while_the_sidebar_is_collapsed() {
     );
 
     gBrowser.selectedTab = gBrowser.visibleTabs[1];
-    await TestUtils.waitForCondition(
-      () => selectedIsVisible(),
-      "The selected tab settles into view"
-    );
+    await waitForVisibleSelection();
     Assert.ok(
       scrollbox.overflowing,
       "The strip still overflows when collapsed"
@@ -243,10 +258,7 @@ add_task(async function test_can_be_turned_off() {
   });
   try {
     gBrowser.selectedTab = gBrowser.visibleTabs[1];
-    await TestUtils.waitForCondition(
-      () => selectedIsVisible(),
-      "The selected tab settles into view"
-    );
+    await waitForVisibleSelection();
     scrollbox.scrollbox.scrollTop = scrollbox.scrollbox.scrollTopMax;
     /* eslint-disable-next-line mozilla/no-arbitrary-setTimeout */
     await new Promise(resolve => setTimeout(resolve, 400));

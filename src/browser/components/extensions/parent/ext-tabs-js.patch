@@ -1,8 +1,8 @@
 diff --git a/browser/components/extensions/parent/ext-tabs.js b/browser/components/extensions/parent/ext-tabs.js
-index f342748d4b680a5de3a8b7c90df79f7c380b9e1c..65091cf370e00a580ae2cb1fad9cde76f10c8bd9 100644
+index 3e9302d1df3739b5abd3ef2d8e0ed984f163aa68..840e83fae1ac69ad9cc8d710aa23efd813947fe4 100644
 --- a/browser/components/extensions/parent/ext-tabs.js
 +++ b/browser/components/extensions/parent/ext-tabs.js
-@@ -438,6 +438,7 @@ this.tabs = class extends ExtensionAPIPersistent {
+@@ -437,6 +437,7 @@ this.tabs = class extends ExtensionAPIPersistent {
          }
  
          let tab = tabManager.getWrapper(updatedTab);
@@ -10,7 +10,25 @@ index f342748d4b680a5de3a8b7c90df79f7c380b9e1c..65091cf370e00a580ae2cb1fad9cde76
  
          let changeInfo = {};
          for (let prop of needed) {
-@@ -806,6 +807,7 @@ this.tabs = class extends ExtensionAPIPersistent {
+@@ -447,9 +448,14 @@ this.tabs = class extends ExtensionAPIPersistent {
+       };
+
+       let statusListener = ({ browser, status, url }) => {
+-        let { gBrowser } = browser.documentGlobal;
+-        let tabElem = gBrowser.getTabForBrowser(browser);
+-        if (tabElem) {
++        // A cancelled load can report its final status after the window's
++        // tab IDs have been released, including tabs in inactive workspaces.
++        const win = browser.documentGlobal;
++        if (!win || win.closed || !win.gBrowser) {
++          return;
++        }
++        let tabElem = win.gBrowser.getTabForBrowser(browser);
++        if (tabElem?.isConnected && !tabElem.closing) {
+           if (!extension.canAccessWindow(tabElem.documentGlobal)) {
+             return;
+           }
+@@ -805,6 +811,7 @@ this.tabs = class extends ExtensionAPIPersistent {
                });
              }
  

@@ -1,0 +1,22 @@
+diff --git a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
+index f448b25915..ac4e5f04d5 100644
+--- a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
++++ b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
+@@ -784,6 +784,17 @@ class XPIStateLocation extends Map {
+     for (let [id, data] of Object.entries(saved.addons || {})) {
+       let xpiState = this._addState(id, data, isRelocatedLocation);
+
++      // Older builds could save the new path with the previous profile's
++      // root URI when applying a staged update during a move. Repair that
++      // combination before bootstrap and reconcile the database as well.
++      if (this.name === KEY_APP_PROFILE && !isRelocatedLocation && xpiState.file) {
++        const root = getURIForResourceInFile(xpiState.file, "").spec;
++        if (xpiState.rootURI !== root) {
++          xpiState.rootURI = root;
++          this.changed = true;
++        }
++      }
++
+       // Make a note that this state was restored from saved data. But
+       // only if this location hasn't moved since the last startup,
+       // since that causes problems for new system add-on bundles.

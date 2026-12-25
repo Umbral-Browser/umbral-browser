@@ -4,7 +4,13 @@
 
         content/browser/zenThemeModifier.js                                     (../../zen/common/zenThemeModifier.js)
         content/browser/ZenPreloadedScripts.js                                  (../../zen/common/ZenPreloadedScripts.js)
+        content/browser/UmbralNetwork.sys.mjs                                   (../../zen/common/modules/UmbralNetwork.sys.mjs)
+        content/browser/UmbralRelease.sys.mjs                                   (../../zen/common/modules/UmbralRelease.sys.mjs)
+        content/browser/UmbralSiteRules.sys.mjs                                 (../../zen/common/modules/UmbralSiteRules.sys.mjs)
         content/browser/UmbralLocalAI.sys.mjs                                  (../../zen/common/modules/UmbralLocalAI.sys.mjs)
+        content/browser/UmbralAIHistoryCore.sys.mjs                             (../../zen/common/modules/UmbralAIHistoryCore.sys.mjs)
+        content/browser/UmbralAIHistoryStorage.sys.mjs                          (../../zen/common/modules/UmbralAIHistoryStorage.sys.mjs)
+        content/browser/UmbralAIHistoryService.sys.mjs                          (../../zen/common/modules/UmbralAIHistoryService.sys.mjs)
         content/browser/UmbralLocalAISidebar.sys.mjs                            (../../zen/common/modules/UmbralLocalAISidebar.sys.mjs)
         content/browser/UmbralDefaultSearch.sys.mjs                             (../../zen/common/modules/UmbralDefaultSearch.sys.mjs)
         content/browser/UmbralBrowserChrome.mjs                                (../../zen/common/modules/UmbralBrowserChrome.mjs)
@@ -23,6 +29,7 @@
         content/browser/zen-components/ZenEmojiPicker.mjs                       (../../zen/common/emojis/ZenEmojiPicker.mjs)
 
 *       content/browser/zen-styles/zen-theme.css                                (../../zen/common/styles/zen-theme.css)
+        content/browser/zen-styles/zen-tokens.css                               (../../zen/common/styles/zen-tokens.css)
         content/browser/zen-styles/zen-buttons.css                              (../../zen/common/styles/zen-buttons.css)
         content/browser/zen-styles/zen-browser-ui.css                           (../../zen/common/styles/zen-browser-ui.css)
         content/browser/zen-styles/zen-animations.css                           (../../zen/common/styles/zen-animations.css)

@@ -22,11 +22,11 @@ zen-welcome-theme-light = Claro
 zen-welcome-theme-dark = Oscuro
 zen-welcome-theme-system = Usar el ajuste del sistema
 zen-welcome-ready-title = Todo listo para navegar
-zen-welcome-ready-description = El navegador está preparado. Estas protecciones ayudan a reducir el rastreo conocido y separar el trabajo; no te hacen anónimo.
+zen-welcome-ready-description = Umbral ayuda a reducir el rastreo. Estas protecciones no garantizan el anonimato.
 zen-welcome-ai-title = IA local opcional
-zen-welcome-ai-description = Elige si quieres activar el panel de IA local. Puedes cambiarlo más adelante en Ajustes. Umbral solo contactará con el servidor local configurado cuando envíes un mensaje.
+zen-welcome-ai-description = Puedes consultar los modelos de Ollama o configurar un servidor local en Ajustes. El panel solo envía mensajes cuando tú lo decides.
 zen-welcome-ai-enable = Activar la IA local
-zen-welcome-ai-not-now = Ahora no
+zen-welcome-ai-not-now = Mantener la IA desactivada
 zen-welcome-protection-title = Protecciones de privacidad
 zen-welcome-protection-description = La Protección mejorada contra el rastreo está en Estricta y uBlock Origin está incluido. Puedes ajustar o desactivar estas protecciones cuando quieras.
 zen-welcome-containers-title = Contenedores
@@ -52,3 +52,6 @@ zen-welcome-searxng-suggestions-error = Este descriptor OpenSearch ofrece sugere
 zen-welcome-searxng-edit-in-settings = Ya hay una instancia configurada. Modifíquela en Ajustes de búsqueda para evitar duplicados.
 
 zen-welcome-support = Apoya a Umbral
+
+zen-welcome-release-check = Avisarme cuando haya una nueva versión estable de Umbral
+zen-welcome-release-description = Umbral consultará GitHub una vez al día mientras uses el navegador y te avisará si hay una versión nueva. No descargará ni instalará nada automáticamente. Puedes cambiarlo en Ajustes.

@@ -1,5 +1,5 @@
 diff --git a/browser/components/customizableui/CustomizableUI.sys.mjs b/browser/components/customizableui/CustomizableUI.sys.mjs
-index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8bcaa86a0 100644
+index 5fbe159bff..1cd39db324 100644
 --- a/browser/components/customizableui/CustomizableUI.sys.mjs
 +++ b/browser/components/customizableui/CustomizableUI.sys.mjs
 @@ -13,6 +13,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
@@ -77,7 +77,7 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
 @@ -1480,6 +1468,9 @@ var CustomizableUIInternal = {
          placements = gPlacements.get(area);
        }
- 
+
 +      // remove "zen-sidebar-top-buttons" from the placements
 +      placements = placements.filter(p => p != "zen-sidebar-top-buttons");
 +
@@ -90,7 +90,7 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
          );
 -        continue;
        }
- 
+
        this.notifyDOMChange(widgetNode, null, container, true, () => {
 @@ -1998,7 +1988,7 @@ var CustomizableUIInternal = {
          // We also need to remove the panel context menu if it's there:
@@ -121,18 +121,29 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
      // Handle initial state of vertical tabs.
      if (isVerticalTabs) {
        // Show the vertical tabs toolbar
-@@ -2417,6 +2407,10 @@ var CustomizableUIInternal = {
+@@ -2417,6 +2407,21 @@ var CustomizableUIInternal = {
     *   The identifier string of the area that aNode is being inserted into.
     */
    insertWidgetBefore(aNode, aNextNode, aContainer, aAreaId) {
-+    if (aAreaId === CustomizableUI.AREA_NAVBAR && aNode.documentGlobal.gZenVerticalTabsManager._hasSetSingleToolbar) {
-+      aContainer = aNode.ownerDocument.getElementById("zen-sidebar-top-buttons-customization-target");
++    // Umbral keeps the navigation toolbar visible in single-toolbar mode.
++    // Preserve its insertion point, including native overflow placements.
++    if (
++      aAreaId === CustomizableUI.AREA_NAVBAR &&
++      aContainer.id === "nav-bar-customization-target" &&
++      aNode.documentGlobal.gZenVerticalTabsManager._hasSetSingleToolbar &&
++      !aNode.ownerDocument.documentElement.hasAttribute("umbral-browser-chrome")
++    ) {
++      aContainer = aNode.ownerDocument.getElementById(
++        "zen-sidebar-top-buttons-customization-target"
++      );
++      // The reference node belongs to the navigation toolbar.
++      aNextNode = null;
 +      aAreaId = "zen-sidebar-top-buttons";
 +    }
      this.notifyDOMChange(aNode, aNextNode, aContainer, false, () => {
        this.setLocationAttributes(aNode, aAreaId);
        aContainer.insertBefore(aNode, aNextNode);
-@@ -4740,7 +4734,7 @@ var CustomizableUIInternal = {
+@@ -4740,7 +4745,7 @@ var CustomizableUIInternal = {
     * For all registered areas, builds those areas to reflect the current
     * placement state of all widgets.
     */
@@ -141,7 +152,7 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
      for (let [areaId, areaNodes] of gBuildAreas) {
        let placements = gPlacements.get(areaId);
        let isFirstChangedToolbar = true;
-@@ -4751,7 +4745,7 @@ var CustomizableUIInternal = {
+@@ -4751,7 +4756,7 @@ var CustomizableUIInternal = {
          if (area.get("type") == CustomizableUI.TYPE_TOOLBAR) {
            let defaultCollapsed = area.get("defaultCollapsed");
            let win = areaNode.documentGlobal;
@@ -150,16 +161,16 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
              win.setToolbarVisibility(
                areaNode,
                typeof defaultCollapsed == "string"
-@@ -5185,7 +5179,7 @@ var CustomizableUIInternal = {
+@@ -5185,7 +5190,7 @@ var CustomizableUIInternal = {
        let hidingAttribute =
          toolbar.getAttribute("type") == "menubar" ? "autohide" : "collapsed";
- 
+
 -      if (toolbar.hasAttribute(hidingAttribute)) {
 +      if (toolbar.hasAttribute(hidingAttribute) || window.document.documentElement.hasAttribute("zen-little-window")) {
          collapsedToolbars.add(toolbarId);
        }
      }
-@@ -6067,6 +6061,7 @@ export var CustomizableUI = {
+@@ -6067,6 +6072,7 @@ export var CustomizableUI = {
    unregisterArea(aName, aDestroyPlacements) {
      CustomizableUIInternal.unregisterArea(aName, aDestroyPlacements);
    },
@@ -167,9 +178,9 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
    /**
     * Add a widget to an area.
     * If the area to which you try to add is not known to CustomizableUI,
-@@ -8008,7 +8003,9 @@ class OverflowableToolbar {
+@@ -8008,7 +8014,9 @@ class OverflowableToolbar {
          );
- 
+
          if (webExtList && CustomizableUI.isWebExtensionWidget(child.id)) {
 +          if (webExtList.id !== "zen-overflow-extensions-list") {
            child.setAttribute("cui-anchorid", webExtButtonID);
@@ -177,15 +188,15 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
            webExtList.insertBefore(child, webExtList.firstElementChild);
          } else {
            child.setAttribute("cui-anchorid", this.#defaultListButton.id);
-@@ -8057,6 +8054,7 @@ class OverflowableToolbar {
+@@ -8057,6 +8065,7 @@ class OverflowableToolbar {
        return aElement.getBoundingClientRect().width;
      }
- 
+
 +    let toolbar = this.#toolbar;
      function sumChildrenInlineSize(aParent, aExceptChild = null) {
        let sum = 0;
        for (let child of aParent.children) {
-@@ -8068,7 +8066,10 @@ class OverflowableToolbar {
+@@ -8068,7 +8077,10 @@ class OverflowableToolbar {
          ) {
            continue;
          }
@@ -197,7 +208,27 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
          if (child != aExceptChild) {
            sum += getInlineSize(child);
          }
-@@ -8092,11 +8093,11 @@ class OverflowableToolbar {
+@@ -8080,8 +8092,19 @@ class OverflowableToolbar {
+     let totalAvailWidth;
+     let targetWidth;
+     let targetChildrenWidth;
++    let fullWidthBar = false;
+
+     await win.promiseDocumentFlushed(() => {
++      fullWidthBar =
++        this.#target.id == "nav-bar-customization-target" &&
++        win.document.documentElement.hasAttribute("umbral-browser-chrome");
++      if (fullWidthBar) {
++        // The flex target accounts for spacing, the window controls, and
++        // the address field. Measuring the sidebar here can hide actions.
++        totalAvailWidth = targetWidth = this.#target.clientWidth;
++        targetChildrenWidth = this.#target.scrollWidth;
++        return;
++      }
+       let style = win.getComputedStyle(this.#toolbar);
+       let toolbarChildrenWidth = sumChildrenInlineSize(
+         this.#toolbar,
+@@ -8092,11 +8115,11 @@ class OverflowableToolbar {
          parseFloat(style.paddingLeft) -
          parseFloat(style.paddingRight) -
          toolbarChildrenWidth;
@@ -209,13 +240,23 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
 -          : sumChildrenInlineSize(this.#target);
 +          : sumChildrenInlineSize((win.gZenVerticalTabsManager._hasSetSingleToolbar && this.#target.id == 'nav-bar-customization-target') ? win.document.getElementById("zen-sidebar-top-buttons-customization-target") : this.#target, win.gZenVerticalTabsManager._topButtonsSeparatorElement);
      });
- 
+
      lazy.log.debug(
-@@ -8111,7 +8112,43 @@ class OverflowableToolbar {
+@@ -8111,7 +8134,53 @@ class OverflowableToolbar {
        Math.max(targetWidth, targetChildrenWidth)
      );
      totalAvailWidth = Math.ceil(totalAvailWidth);
-+    if (this.#target.id == 'nav-bar-customization-target' && 
++    // Keep actions beside the field and use native overflow in Umbral.
++    // Zen's single bar layout otherwise moves them inside the input.
++    if (fullWidthBar) {
++      return {
++        isOverflowing: targetContentWidth > totalAvailWidth,
++        targetContentWidth,
++        totalAvailWidth,
++      };
++    }
++    if (!win.closed && gBuildWindows.has(win) &&
++        this.#target.id == 'nav-bar-customization-target' &&
 +        win.gZenVerticalTabsManager._hasSetSingleToolbar &&
 +        Services.prefs.getBoolPref("zen.view.overflow-webext-toolbar", true) &&
 +       !win.document.documentElement.hasAttribute("zen-creating-workspace") &&
@@ -254,8 +295,8 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
 +    }
      return { isOverflowing, targetContentWidth, totalAvailWidth };
    }
- 
-@@ -8172,7 +8209,11 @@ class OverflowableToolbar {
+
+@@ -8172,7 +8241,11 @@ class OverflowableToolbar {
              return;
            }
          }
@@ -268,7 +309,7 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
            lazy.log.debug(
              `Need ${minSize} but width is ${totalAvailWidth} so bailing`
            );
-@@ -8205,7 +8246,7 @@ class OverflowableToolbar {
+@@ -8205,7 +8278,7 @@ class OverflowableToolbar {
          }
        }
        if (!inserted) {
@@ -277,7 +318,7 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
        }
        child.removeAttribute("cui-anchorid");
        child.removeAttribute("overflowedItem");
-@@ -8331,6 +8372,9 @@ class OverflowableToolbar {
+@@ -8331,6 +8404,9 @@ class OverflowableToolbar {
     *   if no such list exists.
     */
    get #webExtList() {
@@ -287,7 +328,7 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
      if (!this.#webExtListRef) {
        let targetID = this.#toolbar.getAttribute("addon-webext-overflowtarget");
        if (!targetID) {
-@@ -8342,6 +8386,9 @@ class OverflowableToolbar {
+@@ -8342,6 +8418,9 @@ class OverflowableToolbar {
        let win = this.#toolbar.documentGlobal;
        let { panel } = win.gUnifiedExtensions;
        this.#webExtListRef = panel.querySelector(`#${targetID}`);
@@ -297,7 +338,7 @@ index 09086411d3c70673ff3e1a123951067a59afbc25..cef59d84b924f17c91a5af070674f3c8
      }
      return this.#webExtListRef;
    }
-@@ -8550,7 +8597,7 @@ class OverflowableToolbar {
+@@ -8550,7 +8629,7 @@ class OverflowableToolbar {
          break;
        }
        case "mousedown": {

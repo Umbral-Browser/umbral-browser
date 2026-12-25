@@ -27,6 +27,26 @@ add_task(async function test_UmbralWelcomeFlow() {
       .getBoolPref("zen.welcome-screen.seen", false),
     "Fresh profiles should show the welcome screen by default"
   );
+  if (Services.env.get("MOZ_HEADLESS")) {
+    // ZenStartup bypasses interactive setup in a headless process.
+    Assert.ok(
+      !document.getElementById("zen-welcome"),
+      "Headless startup leaves the browser usable without a setup dialog"
+    );
+    Assert.ok(
+      Services.prefs.getBoolPref("zen.welcome-screen.seen"),
+      "Headless startup marks the setup as seen"
+    );
+    Assert.ok(
+      !Services.prefs.getBoolPref("umbral.ai.enabled", false),
+      "Bypassing setup does not enable the assistant"
+    );
+    Assert.ok(
+      !Services.prefs.getBoolPref("umbral.releases.enabled", false),
+      "Bypassing setup gives no consent to version checks"
+    );
+    return;
+  }
   Assert.ok(document.getElementById("zen-welcome"), "Welcome is visible");
   Assert.ok(
     document.querySelector("#zen-welcome-start .umbral-welcome-logo"),
@@ -226,6 +246,25 @@ add_task(async function test_UmbralWelcomeFlow() {
     "The final step offers a default-browser action"
   );
   const spanish = Services.locale.appLocaleAsBCP47 === "es-ES";
+  const updates = document.getElementById("zen-welcome-release-check");
+  Assert.ok(!updates.checked, "Checking GitHub is opt-in");
+  const description = document.getElementById(
+    updates.getAttribute("aria-describedby")
+  );
+  Assert.ok(description, "The checkbox has an associated description");
+  await TestUtils.waitForCondition(
+    () => description.textContent.includes("GitHub"),
+    "The translated description explains the connection"
+  );
+  updates.click();
+  Assert.ok(Services.prefs.getBoolPref("umbral.releases.enabled"));
+  Assert.ok(!Services.prefs.getBoolPref("umbral.ai.enabled", false));
+  updates.click();
+  Assert.ok(!Services.prefs.getBoolPref("umbral.releases.enabled"));
+  Assert.ok(
+    !Services.prefs.prefHasUserValue("umbral.releases.lastAttempt"),
+    "The welcome wizard does not start a check"
+  );
   Assert.equal(
     defaultBrowserButton.textContent.trim(),
     spanish
@@ -236,7 +275,7 @@ add_task(async function test_UmbralWelcomeFlow() {
   Assert.equal(
     document
       .querySelector(
-        "#zen-welcome-page-buttons button:not(#zen-welcome-set-default-browser)"
+        '#zen-welcome-page-buttons button[data-l10n-id="zen-welcome-not-now"]'
       )
       .textContent.trim(),
     spanish ? "Ahora no" : "Not now",

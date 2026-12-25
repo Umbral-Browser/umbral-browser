@@ -8,11 +8,6 @@ on:
         required: false
         default: false
         type: "boolean"
-      update_version:
-        description: "Update the version number"
-        required: false
-        default: false
-        type: "boolean"
       update_branch:
         description: "Update branch with new version"
         required: true
@@ -43,21 +38,14 @@ on:
         required: false
         default: false
         type: "boolean"
-      update_version:
-        description: "Update the version number"
-        required: false
-        default: false
-        type: "boolean"
       update_branch:
         description: "Update branch with new version"
         required: true
-        default: "release"
         type: "string"
       use-sccache:
         description: "Use sccache"
         required: true
         type: "boolean"
-        default: false
       disable-pgo:
         description: "Build without PGO (skips the profile generation stages)"
         required: false
@@ -85,19 +73,17 @@ jobs:
       - id: get
         shell: bash -xe {0}
         run: |
-          bdat=`date +"%Y%m%d%I%M%S"`
+          bdat="$(date -u +%Y%m%d%H%M%S)"
           echo "bid=${bdat}" >> $GITHUB_OUTPUT
 
       - name: Debug
         run: |
           echo "create_release: ${{ inputs.create_release }}"
-          echo "update_version: ${{ inputs.update_version }}"
           echo "use sccache: ${{ inputs.use-sccache }}"
           echo "disable-pgo: ${{ inputs.disable-pgo }}"
           echo "update_branch: ${{ inputs.update_branch }}"
           echo "GITHUB_REPOSITORY: ${{ github.repository }}"
           echo "GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}"
-          echo "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}"
 
       - name: Check if correct branch
         if: ${{ inputs.create_release }}
@@ -146,41 +132,27 @@ jobs:
         run: |
           npm ci
 
-      - name: Setup Surfer
+      - name: Select the checked-in version
+        env:
+          BRAND: ${{ inputs.update_branch }}
         run: |
-          npm i -g @zen-browser/surfer
-
-      - name: Bump version
-        if: ${{ inputs.update_version && inputs.update_branch == 'release' }}
-        run: |
-          npm run surfer -- ci --brand ${{ inputs.update_branch }} --bump prerelease
-
-      - name: Bump version without new version
-        if: ${{ !inputs.update_version || inputs.update_branch == 'twilight' }}
-        run: |
-          npm run surfer -- ci --brand ${{ inputs.update_branch }}
-
-      - name: Debug
-        run: |
-          surfer get version
-          surfer get version | xargs
-          echo "$(surfer get version | xargs)"
+          if [[ "$BRAND" == release ]]; then
+            version="$(python3 scripts/umbral_version.py)"
+            if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+              python3 scripts/umbral_version.py --tag "$GITHUB_REF_NAME"
+            fi
+            npm run surfer -- ci --brand release --display-version "$version"
+          else
+            npm run surfer -- ci --brand "$BRAND"
+          fi
 
       - name: Export release date
         id: data
         shell: bash
         run: |
           echo "builddate=$(date +"%Y-%m-%d")" >> $GITHUB_OUTPUT
-          echo "version=$(surfer get version | xargs)" >> $GITHUB_OUTPUT
+          echo "version=$(npm run --silent surfer -- get version | xargs)" >> $GITHUB_OUTPUT
           echo "buildtime=$(date +"%H:%M:%S")" >> $GITHUB_OUTPUT
-
-      - name: Commit
-        uses: stefanzweifel/git-auto-commit-action@v5
-        if: ${{ inputs.update_version }}
-        with:
-          commit_message: 🔖 Update version to ${{ steps.data.outputs.version }}
-          commit_user_name: Zen Browser Robot
-          commit_user_email: zen-browser-auto@users.noreply.github.com
 
   check-release:
     runs-on: ubuntu-latest
@@ -636,7 +608,8 @@ jobs:
   release:
     permissions: write-all
     name: Release
-    if: ${{ !failure() && !cancelled() }}
+    # Stable dry runs retain signed MAR artifacts. Twilight needs no deploy job for a test build.
+    if: ${{ !failure() && !cancelled() && (inputs.create_release || inputs.update_branch == 'release') }}
     needs:
       [
         build-data,
@@ -727,12 +700,12 @@ jobs:
 
       - name: Record the manifests being replaced
         id: updates-base
-        if: ${{ inputs.create_release || inputs.update_branch == 'twilight' }}
+        if: ${{ inputs.create_release }}
         run: echo "sha=$(git -C updates-server rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Commit
         uses: stefanzweifel/git-auto-commit-action@v5
-        if: ${{ inputs.create_release || inputs.update_branch == 'twilight' }}
+        if: ${{ inputs.create_release }}
         with:
           commit_message: |
             [automated]: Publish ${{ inputs.update_branch }} manifests for ${{ needs.build-data.outputs.version }}
@@ -757,9 +730,8 @@ jobs:
           RELEASE_BRANCH: ${{ inputs.update_branch }}
         run: bash .github/workflows/src/generate_release_notes.sh
 
-        # If we are on Twilight, we want to just update the Twilight tag's release
       - name: Update Twilight tag
-        if: ${{ inputs.update_branch == 'twilight' }}
+        if: ${{ inputs.create_release && inputs.update_branch == 'twilight' }}
         uses: softprops/action-gh-release@v2.2.2
         with:
           body_path: release_notes.md
@@ -807,7 +779,7 @@ jobs:
         if: ${{ inputs.update_branch == 'release' && inputs.create_release }}
         with:
           token: ${{ secrets.DEPLOY_KEY }}
-          tag_name: ${{ needs.build-data.outputs.version }}
+          tag_name: v${{ needs.build-data.outputs.version }}
           prerelease: false
           fail_on_unmatched_files: false
           generate_release_notes: false
@@ -970,9 +942,6 @@ jobs:
 
       - name: Create pull request
         uses: peter-evans/create-pull-request@v7
-        env:
-          GIT_TRACE: 1
-          GIT_CURL_VERBOSE: 1
         with:
           token: ${{ secrets.DEPLOY_KEY }}
           commit-message: Update to version `${{ needs.build-data.outputs.version }}`
@@ -983,5 +952,4 @@ jobs:
             @${{ github.actor }} please review and merge this PR.
           branch: update-to-${{ needs.build-data.outputs.version }}
           base: master
-          git-token: ${{ secrets.DEPLOY_KEY }}
           delete-branch: true

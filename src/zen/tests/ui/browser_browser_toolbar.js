@@ -21,6 +21,32 @@ function toolbarFor(browser) {
     .querySelector(":scope > .zen-browser-toolbar");
 }
 
+async function clickToolbarButton(button) {
+  // A moving pane or a toast can cover a visible button until its animation ends.
+  await TestUtils.waitForCondition(() => {
+    const { x, y, width, height } = button.getBoundingClientRect();
+    return (
+      width > 0 &&
+      height > 0 &&
+      button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+    );
+  }, `The toolbar button is reachable: ${button.className}`);
+  EventUtils.synthesizeMouseAtCenter(button, {});
+}
+
+async function dismissCopyToast(messageId) {
+  const selector = `#zen-toast-container [data-l10n-id="${messageId}"]`;
+  await TestUtils.waitForCondition(
+    () => document.querySelector(selector),
+    "A toast confirms the copy"
+  );
+  gZenUIManager.hideToast(messageId);
+  await TestUtils.waitForCondition(
+    () => !document.querySelector(selector),
+    "The copy toast is taken down"
+  );
+}
+
 async function openAddress(toolbar) {
   EventUtils.synthesizeMouseAtCenter(
     toolbar.querySelector(".zen-browser-toolbar-url"),
@@ -159,6 +185,7 @@ add_task(async function test_toolbar_commands() {
       )
     );
     ok(true, "The copy button copies the address");
+    await dismissCopyToast("zen-copy-urls-confirmation");
 
     const { DevToolsShim } = ChromeUtils.importESModule(
       "chrome://devtools-startup/content/DevToolsShim.sys.mjs"
@@ -169,9 +196,8 @@ add_task(async function test_toolbar_commands() {
         resolve(toolbox);
       })
     );
-    EventUtils.synthesizeMouseAtCenter(
-      toolbar.querySelector(".zen-browser-toolbar-inspector"),
-      {}
+    await clickToolbarButton(
+      toolbar.querySelector(".zen-browser-toolbar-inspector")
     );
     const toolbox = await ready;
     is(
@@ -213,6 +239,11 @@ add_task(async function test_developer_field_opens_urlbar_inline() {
       Math.abs(bar.top - anchor.top),
       2,
       "The URL bar covers the toolbar"
+    );
+    Assert.lessOrEqual(
+      Math.abs(bar.left - anchor.left),
+      2,
+      "The URL bar starts at the pane edge"
     );
     Assert.lessOrEqual(
       Math.abs(bar.width - anchor.width),
@@ -444,7 +475,7 @@ add_task(async function test_split_panes_in_single_toolbar_mode() {
     "An unselected pane keeps back and forward but hides reload"
   );
   ok(unsplit.checkVisibility(), "An unselected pane keeps its close button");
-  EventUtils.synthesizeMouseAtCenter(back, {});
+  await clickToolbarButton(back);
   await TestUtils.waitForCondition(
     () => publicTab.linkedBrowser.currentURI.spec === "https://example.com/",
     "The pane's back button navigates that pane"
@@ -627,7 +658,7 @@ add_task(async function test_portrait_capture_panel() {
     const panel = document.getElementById("zen-browser-toolbar-capture");
     const button = toolbar.querySelector(".zen-browser-toolbar-portrait");
     const shown = BrowserTestUtils.waitForPopupEvent(panel, "shown");
-    EventUtils.synthesizeMouseAtCenter(button, {});
+    await clickToolbarButton(button);
     await shown;
     is(panel.anchorNode, button, "The panel opens from the portrait button");
 
@@ -695,23 +726,10 @@ add_task(async function test_portrait_capture_panel() {
         ),
       "Copy puts an image on the clipboard"
     );
-    await TestUtils.waitForCondition(
-      () =>
-        document
-          .getElementById("zen-toast-container")
-          .querySelector(
-            "[data-l10n-id='zen-browser-toolbar-capture-copied-toast']"
-          ),
-      "A toast confirms the copy"
-    );
-    gZenUIManager.hideToast("zen-browser-toolbar-capture-copied-toast");
-    await TestUtils.waitForCondition(
-      () => !document.querySelector("#zen-toast-container > .zen-toast"),
-      "The toast is taken down"
-    );
+    await dismissCopyToast("zen-browser-toolbar-capture-copied-toast");
 
     const reopened = BrowserTestUtils.waitForPopupEvent(panel, "shown");
-    EventUtils.synthesizeMouseAtCenter(button, {});
+    await clickToolbarButton(button);
     await reopened;
     Assert.greater(preview.width, 0, "Reopening captures the pane again");
     const closed = BrowserTestUtils.waitForPopupEvent(panel, "hidden");
@@ -795,6 +813,7 @@ add_task(async function test_split_pane_context_menu() {
     activate(menu.querySelector(".zen-browser-toolbar-menu-copy"))
   );
   ok(true, "Copy URL copies the pane's address");
+  await dismissCopyToast("zen-copy-urls-confirmation");
 
   gZenViewSplitter.toggleShortcut("unsplit");
   await TestUtils.waitForCondition(

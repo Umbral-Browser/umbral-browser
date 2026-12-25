@@ -126,8 +126,65 @@ class ZenStartup {
         .setAttribute("orient", "vertical");
       this.isReady = true;
       this.#initialized.resolve();
+      this.scheduleUmbralCheck();
+      this.scheduleHistoryRetention();
 
       gZenWorkspaces._invalidateBookmarkContainers().catch(console.error);
+    });
+  }
+
+  scheduleHistoryRetention() {
+    // A user-selected expiry still applies when the sidebar stays closed.
+    // Avoid loading the assistant, its provider, or any private-window state.
+    const expires = () =>
+      Services.prefs.getStringPref("umbral.ai.history.mode", "session") ===
+      "days";
+    if (!expires() || PrivateBrowsingUtils.isWindowPrivate(window)) {
+      return;
+    }
+    window.requestIdleCallback(
+      () => {
+        if (window.closed || !expires()) {
+          return;
+        }
+        ChromeUtils.importESModule(
+          "chrome://browser/content/UmbralAIHistoryService.sys.mjs"
+        )
+          .historyManager()
+          .normal()
+          .catch(error => {
+            // Leave damaged/interrupted files for the explicit recovery UI.
+            console.warn(
+              "Umbral could not check local chat retention",
+              error.name
+            );
+          });
+      },
+      { timeout: 15000 }
+    );
+  }
+
+  scheduleUmbralCheck() {
+    if (
+      !Services.prefs.getBoolPref("umbral.releases.enabled", false) ||
+      BrowserHandler.kiosk ||
+      PrivateBrowsingUtils.isWindowPrivate(window)
+    ) {
+      return;
+    }
+    window.requestIdleCallback(() => {
+      if (
+        window.closed ||
+        document.getElementById("zen-welcome") ||
+        !Services.prefs.getBoolPref("umbral.releases.enabled", false)
+      ) {
+        return;
+      }
+      ChromeUtils.importESModule(
+        "chrome://browser/content/UmbralRelease.sys.mjs"
+      )
+        .releaseMonitor()
+        .schedule();
     });
   }
 

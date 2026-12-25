@@ -454,25 +454,26 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
   }
 
   #resetTabToStoredState(tab) {
-    const state = this.#getTabState(tab);
-
+    // A folder may have been removed while its unload animation ran. An
+    // unfinished pin can also lack a restorable URL. Leave its history alone.
     const initialState = tab._zenPinnedInitialState;
-    if (!initialState?.entry) {
+    const entry = initialState?.entry;
+    if (!tab.isConnected || tab.closing || !tab.linkedBrowser || !entry?.url) {
+      return;
+    }
+    let url;
+    try {
+      url = Services.io.newURI(entry.url);
+    } catch {
       return;
     }
 
-    // Remove everything except the entry we want to keep
-    let url;
-    try {
-      url = Services.io.newURI(initialState.entry.url);
-    } catch {}
+    const state = this.#getTabState(tab);
     state.entries = [
       {
-        ...initialState.entry,
+        ...entry,
         triggeringPrincipal_base64: E10SUtils.serializePrincipal(
-          url
-            ? Services.scriptSecurityManager.createContentPrincipal(url, {})
-            : Services.scriptSecurityManager.createNullPrincipal()
+          Services.scriptSecurityManager.createContentPrincipal(url, {})
         ),
       },
     ];

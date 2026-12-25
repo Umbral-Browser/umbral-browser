@@ -22,11 +22,11 @@ zen-welcome-theme-light = Light
 zen-welcome-theme-dark = Dark
 zen-welcome-theme-system = Use system setting
 zen-welcome-ready-title = Ready to browse
-zen-welcome-ready-description = Your browser is set up. These protections help reduce known tracking and keep work separate; they do not make you anonymous.
+zen-welcome-ready-description = Umbral helps reduce tracking. These protections cannot guarantee anonymity.
 zen-welcome-ai-title = Optional local AI
-zen-welcome-ai-description = Choose whether to enable the local AI panel. You can change this later in Settings. Umbral will contact your configured local server only when you send a message.
+zen-welcome-ai-description = You can check for Ollama models or configure a local server in Settings. The panel sends messages only when you choose to send them.
 zen-welcome-ai-enable = Enable local AI
-zen-welcome-ai-not-now = Not now
+zen-welcome-ai-not-now = Keep AI off
 zen-welcome-protection-title = Privacy protections
 zen-welcome-protection-description = Enhanced Tracking Protection is set to Strict, and uBlock Origin is included. You can adjust or disable them at any time.
 zen-welcome-containers-title = Containers
@@ -52,3 +52,6 @@ zen-welcome-searxng-suggestions-error = This OpenSearch descriptor offers remote
 zen-welcome-searxng-edit-in-settings = An instance is already configured. Edit it in Search settings to avoid duplicates.
 
 zen-welcome-support = Support Umbral
+
+zen-welcome-release-check = Notify me about new stable versions of Umbral
+zen-welcome-release-description = Umbral will check GitHub once a day while you use the browser and show a notice when a new version is available. Nothing is downloaded or installed automatically. You can change this in Settings.

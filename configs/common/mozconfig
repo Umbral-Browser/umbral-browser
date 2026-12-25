@@ -21,7 +21,7 @@ ac_add_options --with-distribution-id=app.umbral.browser
 # ac_add_options --enable-linker=gold
 
 # Misc
-export MOZ_SOURCE_REPO=https://github.com/Martin08ABM/umbral-browser
+export MOZ_SOURCE_REPO=https://github.com/Umbral-Browser/umbral-browser
 export MOZ_SOURCE_CHANGESET=${changeset}
 export MOZ_INCLUDE_SOURCE_INFO=1
 

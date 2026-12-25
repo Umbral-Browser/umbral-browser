@@ -39,8 +39,16 @@ async function openZenAboutDialog() {
   openAboutDialog();
   const win = await opened;
   await win.document.l10n.ready;
-  // The dialog starts a real update check on open; keep the test in control
-  // of the status row instead.
+  // Never start the upstream updater when Umbral's policy disables it.
+  if (
+    !Services.policies.isAllowed("appUpdate") ||
+    !Services.prefs.getStringPref("app.update.url", "")
+  ) {
+    ok(
+      win.document.getElementById("zen-about-update").hidden,
+      "The automatic installer stays hidden on Umbral builds"
+    );
+  }
   win.zenAboutDialog.stopUpdateChecks();
   return win;
 }
@@ -50,6 +58,9 @@ registerCleanupFunction(closeAboutWindows);
 add_task(async function test_about_window_opens_once() {
   const win = await openZenAboutDialog();
   const root = win.document.documentElement;
+  const logo = win.document.getElementById("zen-about-logo");
+  await logo.decode();
+  is(logo.naturalWidth, 128, "The packaged Umbral icon is available");
   is(
     root.getAttribute("windowtype"),
     "Browser:About",
@@ -67,6 +78,24 @@ add_task(async function test_about_window_opens_once() {
   ok(
     firefoxVersion.textContent.includes(AppConstants.ZEN_FIREFOX_VERSION),
     `Firefox label "${firefoxVersion.textContent}" names the engine version`
+  );
+
+  const { ZEN_BASE } = ChromeUtils.importESModule(
+    "chrome://browser/content/UmbralRelease.sys.mjs"
+  );
+  ok(
+    firefoxVersion.textContent.includes("Zen " + ZEN_BASE),
+    "The Zen source version is separate"
+  );
+  const info = win.zenAboutDialog.buildInfo;
+  ok(
+    info.startsWith("Umbral " + Services.appinfo.version + " "),
+    "Copied build info names Umbral"
+  );
+  ok(
+    info.includes("Zen " + ZEN_BASE) &&
+      info.includes("Firefox " + Services.appinfo.platformVersion),
+    "Copied build info includes both bases"
   );
 
   openAboutDialog();
@@ -87,13 +116,24 @@ add_task(async function test_about_links() {
   );
   is(
     doc.getElementById("zen-about-issues").href,
-    "https://github.com/zen-browser/desktop/issues",
+    "https://github.com/Umbral-Browser/umbral-browser/issues",
     "Issues link points at the tracker"
   );
   const releaseNotes = doc.getElementById("zen-about-release-notes");
+  is(
+    releaseNotes.href,
+    "chrome://browser/content/umbral-version.html?v=" +
+      AppConstants.MOZ_APP_VERSION_DISPLAY,
+    "Release notes open the installed version locally"
+  );
+  is(
+    doc.querySelector('[data-l10n-name="github-link"]').href,
+    "https://github.com/Umbral-Browser/umbral-browser",
+    "Community link belongs to Umbral"
+  );
   ok(
-    !releaseNotes || releaseNotes.href.startsWith("http"),
-    `Release notes link is either dropped or external: ${releaseNotes?.href}`
+    doc.querySelector('#zen-about-legal a[href="about:preferences#privacy"]'),
+    "Privacy opens the browser's own settings"
   );
 
   const tabOpened = BrowserTestUtils.waitForNewTab(

@@ -1,7 +1,24 @@
 diff --git a/browser/installer/windows/nsis/shared.nsh b/browser/installer/windows/nsis/shared.nsh
-index b81c7ef59be0d25f67668215028008a451860df2..fa0ab8947e011289d25158cab17ff9388b5cab0d 100755
+index 7f1fdf5874..70eb65242c 100755
 --- a/browser/installer/windows/nsis/shared.nsh
 +++ b/browser/installer/windows/nsis/shared.nsh
+@@ -611,5 +611,5 @@ FunctionEnd
+
+   StrCpy $0 "Software\Mozilla\${BrandFullNameInternal}\${AppVersion}$3 (${ARCH} ${AB_CD})\Uninstall"
+-  ${WriteRegStr2} $RegHive "$0" "Description" "${BrandFullNameInternal} ${AppVersion}$3 (${ARCH} ${AB_CD})" 0
++  ${WriteRegStr2} $RegHive "$0" "Description" "${BrandFullName} ${AppVersion}$3 (${ARCH} ${AB_CD})" 0
+
+   StrCpy $0 "Software\Mozilla\${BrandFullNameInternal}\${AppVersion}$3 (${ARCH} ${AB_CD})"
+@@ -697,7 +697,7 @@ FunctionEnd
+
+     ; Write the uninstall registry keys
+-    ${WriteRegStr2} $RegHive "$0" "Comments" "${BrandFullNameInternal} ${AppVersion}$3 (${ARCH} ${AB_CD})" 0
++    ${WriteRegStr2} $RegHive "$0" "Comments" "${BrandFullName} ${AppVersion}$3 (${ARCH} ${AB_CD})" 0
+     ${WriteRegStr2} $RegHive "$0" "DisplayIcon" "$8\${FileMainEXE},${IDI_APPICON_ZERO_BASED}" 0
+-    ${WriteRegStr2} $RegHive "$0" "DisplayName" "${BrandFullNameInternal}$3 (${ARCH} ${AB_CD})" 0
++    ${WriteRegStr2} $RegHive "$0" "DisplayName" "${BrandFullName}$3 (${ARCH} ${AB_CD})" 0
+     ${WriteRegStr2} $RegHive "$0" "HelpLink" "${HelpLink}" 0
+     ${WriteRegStr2} $RegHive "$0" "InstallLocation" "$8" 0
 @@ -873,50 +873,87 @@ FunctionEnd
  !ifdef MOZ_MAINTENANCE_SERVICE
  ; Adds maintenance service certificate keys for the install dir.
@@ -83,7 +100,7 @@ index b81c7ef59be0d25f67668215028008a451860df2..fa0ab8947e011289d25158cab17ff938
 +    ${Loop}
 +    StrCpy $R0 ""
 +  ${EndIf}
- 
+
 -    ; PrefetchProcessName was originally used to experiment with deleting
 -    ; Windows prefetch as a speed optimization.  It is no longer used though.
 -    DeleteRegValue HKLM "$R0" "prefetchProcessName"
@@ -121,4 +138,11 @@ index b81c7ef59be0d25f67668215028008a451860df2..fa0ab8947e011289d25158cab17ff938
 +
  !define AddMaintCertKeys "!insertmacro AddMaintCertKeys"
  !endif
- 
+
+@@ -1653,5 +1690,5 @@ FunctionEnd
+   ${WriteRegStr2} ${RegKey} "Software\Classes\AppID\$0" "DllSurrogate" "" 0
+   ${WriteRegStr2} ${RegKey} "Software\Classes\AppUserModelId\${ToastAumidPrefix}$AppUserModelID" "CustomActivator" "$0" 0
+-  ${WriteRegStr2} ${RegKey} "Software\Classes\AppUserModelId\${ToastAumidPrefix}$AppUserModelID" "DisplayName" "${BrandFullNameInternal}$1" 0
++  ${WriteRegStr2} ${RegKey} "Software\Classes\AppUserModelId\${ToastAumidPrefix}$AppUserModelID" "DisplayName" "${BrandFullName}$1" 0
+   ; Sadly, we can't use embedded resources like `firefox.exe,1`.
+   ${WriteRegStr2} ${RegKey} "Software\Classes\AppUserModelId\${ToastAumidPrefix}$AppUserModelID" "IconUri" "$INSTDIR\browser\VisualElements\VisualElements_70.png" 0

@@ -730,6 +730,118 @@ var gZenMarketplaceManager = {
   );
 }
 
+var gUmbralSettings = {
+  init() {
+    if (this.initialized || !document.getElementById("umbralSettings")) return;
+    this.initialized = true;
+    const {
+      RELEASE_PREF, RELEASES, installedRelease, releaseMonitor,
+    } = ChromeUtils.importESModule("chrome://browser/content/UmbralRelease.sys.mjs");
+    const { SITES_PREF, MAX_SITES, hostname, readSites } = ChromeUtils.importESModule(
+      "chrome://browser/content/UmbralSiteRules.sys.mjs",
+    );
+    const scope = "browser.newtabpage.umbral.allProfiles";
+    const enabled = document.getElementById("umbralReleaseEnabled");
+    const check = document.getElementById("umbralReleaseCheck");
+    const link = document.getElementById("umbralReleaseLink");
+    const status = document.getElementById("umbralReleaseStatus");
+    const all = document.getElementById("umbralAllProfiles");
+    const site = document.getElementById("umbralSiteHost");
+    const siteStatus = document.getElementById("umbralSiteStatus");
+    const list = document.getElementById("umbralSiteList");
+    const known = installedRelease(Services.appinfo);
+    const isPrivate = window.browsingContext.usePrivateBrowsing;
+    let busy = false;
+    const reset = () => {
+      link.href = RELEASES;
+      document.l10n.setAttributes(link, "umbral-release-list");
+      status.removeAttribute("data-l10n-id");
+      status.textContent = "";
+    };
+    const refresh = () => {
+      enabled.checked = Services.prefs.getBoolPref(RELEASE_PREF, false);
+      enabled.disabled = Services.prefs.prefIsLocked(RELEASE_PREF);
+      check.disabled = !known || isPrivate || !enabled.checked || busy;
+      if (!enabled.checked) reset();
+      if (!known) status.dataset.l10nId = "umbral-release-unknown";
+      else if (isPrivate) status.dataset.l10nId = "umbral-release-private";
+      all.checked = Services.prefs.getBoolPref(scope, true);
+      all.disabled = Services.prefs.prefIsLocked(scope);
+    };
+    enabled.addEventListener("change", () => {
+      Services.prefs.setBoolPref(RELEASE_PREF, enabled.checked);
+      if (enabled.checked && !isPrivate) releaseMonitor().schedule();
+    });
+    check.addEventListener("click", async () => {
+      if (check.disabled) return;
+      reset();
+      busy = check.disabled = true;
+      status.dataset.l10nId = "umbral-release-pending";
+      try {
+        const result = await releaseMonitor().check({ manual: true });
+        if (window.closed || !enabled.checked) return;
+        if (result.status === "available") {
+          document.l10n.setAttributes(status, "umbral-release-notice", { version: result.version });
+          link.href = result.url;
+          document.l10n.setAttributes(link, "umbral-release-open");
+        } else {
+          status.dataset.l10nId = ["current", "offline", "unknown"].includes(result.status)
+            ? "umbral-release-" + result.status : "umbral-release-error";
+        }
+      } catch {
+        status.dataset.l10nId = "umbral-release-error";
+      } finally {
+        busy = false;
+        if (!window.closed) refresh();
+      }
+    });
+    all.addEventListener("change", () => Services.prefs.setBoolPref(scope, all.checked));
+
+    const updateSites = () => {
+      const locked = Services.prefs.prefIsLocked(SITES_PREF);
+      site.disabled = document.getElementById("umbralSiteAdd").disabled = locked;
+      list.replaceChildren();
+      for (const host of readSites()) {
+        const item = document.createElementNS("http://www.w3.org/1999/xhtml", "li");
+        const button = document.createElementNS("http://www.w3.org/1999/xhtml", "button");
+        button.type = "button";
+        button.disabled = locked;
+        document.l10n.setAttributes(button, "umbral-sites-remove", { host });
+        button.addEventListener("click", () => {
+          Services.prefs.setStringPref(SITES_PREF, JSON.stringify(readSites().filter(h => h !== host)));
+          siteStatus.dataset.l10nId = "umbral-sites-reload";
+          site.focus();
+        });
+        item.append(host, button);
+        list.appendChild(item);
+      }
+    };
+    document.getElementById("umbralSiteForm").addEventListener("submit", event => {
+      event.preventDefault();
+      if (site.disabled) return;
+      const host = hostname(site.value);
+      const sites = readSites();
+      if (!host || sites.length >= MAX_SITES) {
+        siteStatus.dataset.l10nId = "umbral-sites-invalid";
+        return;
+      }
+      if (!sites.includes(host)) {
+        Services.prefs.setStringPref(SITES_PREF, JSON.stringify([...sites, host].sort()));
+      }
+      siteStatus.dataset.l10nId = "umbral-sites-reload";
+      site.value = "";
+      site.focus();
+    });
+    refresh();
+    updateSites();
+    const observers = [[RELEASE_PREF, refresh], [scope, refresh], [SITES_PREF, updateSites]];
+    for (const [pref, listener] of observers) Services.prefs.addObserver(pref, listener);
+    window.addEventListener("unload", () => {
+      for (const [pref, listener] of observers) Services.prefs.removeObserver(pref, listener);
+    }, { once: true });
+  },
+};
+
 var gUmbralAISettings = {
   init() {
     const root = document.getElementById("umbralAISettings");
@@ -741,6 +853,40 @@ var gUmbralAISettings = {
     this.clearKey = document.getElementById("umbralAIClearKey");
     this.enabled = document.getElementById("umbralAIEnabled");
     this.configStatus = document.getElementById("umbralAIConfigStatus");
+    this.save = document.getElementById("umbralAISave");
+    this.check = document.getElementById("umbralOllamaCheck");
+    this.models = document.getElementById("umbralOllamaModels");
+    this.modelLabel = document.getElementById("umbralOllamaLabel");
+    this.discoveryStatus = document.getElementById("umbralOllamaStatus");
+    this.historyPolicy = document.getElementById("umbralAIHistoryPolicy");
+    this.historyDays = document.getElementById("umbralAIHistoryDays");
+    this.historyDaysLabel = document.getElementById("umbralAIHistoryDaysLabel");
+    this.historyStatus = document.getElementById("umbralAIHistoryStatus");
+    this.historyRecover = document.getElementById("umbralAIHistoryRecover");
+    const historySave = document.getElementById("umbralAIHistorySave");
+    if (this.historyPolicy && this.historyDays && this.historyDaysLabel &&
+        this.historyStatus && this.historyRecover && historySave) {
+      try {
+        this.historyManager = ChromeUtils.importESModule(
+          "chrome://browser/content/UmbralAIHistoryService.sys.mjs",
+        ).historyManager();
+        this.updateHistoryPolicy();
+        this.historyPolicy.addEventListener("change", () => this.updateHistoryDays());
+        historySave.addEventListener("click", () => this.saveHistoryPolicy());
+        this.historyRecover.addEventListener("click", async () => {
+          try {
+            await this.historyManager.discardInterrupted();
+            this.historyRecover.hidden = true;
+            this.historyStatus.dataset.l10nId = "umbral-ai-history-recovery-done";
+          } catch (error) {
+            this.showHistoryError(error);
+          }
+        });
+      } catch (error) {
+        historySave.disabled = true;
+        this.showHistoryError(error);
+      }
+    }
     this.endpoint.value = Services.prefs.getStringPref(
       "umbral.ai.endpoint",
       "",
@@ -750,71 +896,186 @@ var gUmbralAISettings = {
       "umbral.ai.enabled",
       false,
     );
-    document
-      .getElementById("umbralAISave")
-      .addEventListener("click", () => this.saveConfiguration());
+    this.save.addEventListener("click", () => this.saveConfiguration());
+    this.check.addEventListener("click", () => this.checkOllama());
+    this.models.addEventListener("change", () => {
+      if (!this.models.value || !this.enabled.checked) return;
+      const { OLLAMA_ENDPOINT } = ChromeUtils.importESModule("chrome://browser/content/UmbralLocalAI.sys.mjs");
+      if (this.getEndpoint(this.endpoint.value)?.href !== OLLAMA_ENDPOINT)
+        this.apiKey.value = "";
+      this.endpoint.value = OLLAMA_ENDPOINT;
+      this.model.value = this.models.value;
+      this.discoveryStatus.dataset.l10nId = "umbral-ollama-selected";
+      this.configStatus.removeAttribute("data-l10n-id");
+      this.configStatus.textContent = "";
+    });
     this.enabled.addEventListener("command", () => {
       if (!this.enabled.checked)
         Services.prefs.setBoolPref("umbral.ai.enabled", false);
+      this.updateDiscovery();
     });
     const enabledObserver = () => {
-      this.enabled.checked = Services.prefs.getBoolPref(
-        "umbral.ai.enabled",
-        false,
-      );
+      this.enabled.checked = Services.prefs.getBoolPref("umbral.ai.enabled", false);
+      this.updateDiscovery();
     };
+    this.updateDiscovery();
     Services.prefs.addObserver("umbral.ai.enabled", enabledObserver);
+    const historyObserver = () => this.updateHistoryPolicy();
+    const historyPrefs = this.historyManager
+      ? ["umbral.ai.history.mode", "umbral.ai.history.days"] : [];
+    for (const pref of historyPrefs)
+      Services.prefs.addObserver(pref, historyObserver);
     window.addEventListener(
       "unload",
-      () => Services.prefs.removeObserver("umbral.ai.enabled", enabledObserver),
+      () => {
+        this.discovery?.abort();
+        Services.prefs.removeObserver("umbral.ai.enabled", enabledObserver);
+        for (const pref of historyPrefs)
+          Services.prefs.removeObserver(pref, historyObserver);
+      },
       { once: true },
     );
   },
 
-  getEndpoint(value) {
-    let endpoint;
-    try {
-      endpoint = new URL(value);
-    } catch {
-      return null;
+  updateDiscovery() {
+    this.check.disabled = !this.enabled.checked || !!this.discovery;
+    if (!this.enabled.checked) {
+      this.discovery?.abort();
+      this.models.hidden = this.modelLabel.hidden = true;
+      this.models.replaceChildren();
+      this.discoveryStatus.removeAttribute("data-l10n-id");
+      this.discoveryStatus.textContent = "";
     }
+  },
+
+  async checkOllama() {
+    if (!this.enabled.checked || this.discovery) return;
+    const controller = new AbortController();
+    this.discovery = controller;
+    this.updateDiscovery();
+    this.models.hidden = this.modelLabel.hidden = true;
+    this.models.replaceChildren();
+    this.discoveryStatus.dataset.l10nId = "umbral-ollama-pending";
+    try {
+      const { listOllamaModels } = ChromeUtils.importESModule(
+        "chrome://browser/content/UmbralLocalAI.sys.mjs",
+      );
+      const names = await listOllamaModels({ signal: controller.signal });
+      if (controller.signal.aborted || !this.enabled.checked) return;
+      if (!names.length) {
+        this.discoveryStatus.dataset.l10nId = "umbral-ollama-empty";
+        return;
+      }
+      const blank = document.createElementNS("http://www.w3.org/1999/xhtml", "option");
+      blank.value = "";
+      blank.disabled = true;
+      blank.selected = true;
+      blank.dataset.l10nId = "umbral-ollama-choose";
+      this.models.appendChild(blank);
+      for (const name of names) {
+        const option = document.createElementNS("http://www.w3.org/1999/xhtml", "option");
+        option.value = option.textContent = name;
+        this.models.appendChild(option);
+      }
+      this.modelLabel.hidden = this.models.hidden = false;
+      this.discoveryStatus.dataset.l10nId = "umbral-ollama-found";
+      this.models.focus();
+    } catch {
+      if (!controller.signal.aborted)
+        this.discoveryStatus.dataset.l10nId = "umbral-ollama-unavailable";
+    } finally {
+      this.discovery = null;
+      if (!window.closed) this.updateDiscovery();
+    }
+  },
+
+  updateHistoryDays() {
+    this.historyDays.hidden = this.historyPolicy.value !== "days";
+    this.historyDaysLabel.hidden = this.historyDays.hidden;
+  },
+
+  updateHistoryPolicy() {
+    const policy = this.historyManager.policy();
+    this.historyPolicy.value = policy.mode;
+    this.historyDays.value = policy.days;
+    this.updateHistoryDays();
+  },
+
+  showHistoryError(error) {
+    console.error("Umbral AI history settings:", error);
+    const interrupted = error?.name === "UmbralHistoryInterruptedWriteError";
+    const messages = {
+      UmbralHistoryInterruptedWriteError: "umbral-ai-history-interrupted",
+      UmbralHistoryLimitError: "umbral-ai-history-limit",
+      UmbralHistorySizeError: "umbral-ai-history-size",
+    };
+    this.historyStatus.dataset.l10nId = messages[error?.name] || "umbral-ai-history-error";
+    this.historyRecover.hidden = !interrupted;
+  },
+
+  async saveHistoryPolicy() {
+    const mode = this.historyPolicy.value;
+    const days = mode === "days"
+      ? Number(this.historyDays.value)
+      : this.historyManager.policy().days;
     if (
-      !["http:", "https:"].includes(endpoint.protocol) ||
-      !["localhost", "127.0.0.1", "[::1]"].includes(
-        endpoint.hostname.toLowerCase(),
-      ) ||
-      endpoint.username ||
-      endpoint.password ||
-      endpoint.search ||
-      endpoint.hash
-    )
-      return null;
-    endpoint.pathname = endpoint.pathname.replace(/\/+$/, "");
-    return endpoint;
+      mode === "days" &&
+      (!Number.isInteger(days) || days < 1 || days > 3650)
+    ) {
+      this.historyStatus.dataset.l10nId = "umbral-ai-history-invalid-days";
+      this.historyRecover.hidden = true;
+      this.historyDays.focus();
+      return;
+    }
+    try {
+      await this.historyManager.setPolicy({
+        mode,
+        days,
+      });
+      this.historyRecover.hidden = true;
+      this.historyStatus.dataset.l10nId = "umbral-ai-history-policy-saved";
+    } catch (error) {
+      this.showHistoryError(error);
+    }
+  },
+
+  getEndpoint(value) {
+    return ChromeUtils.importESModule(
+      "chrome://browser/content/UmbralLocalAI.sys.mjs",
+    ).getLocalEndpoint(value);
   },
 
   async saveConfiguration() {
+    if (this.save.disabled) return;
     const endpoint = this.getEndpoint(this.endpoint.value.trim());
     const model = this.model.value.trim();
     if (!endpoint || !model || model.length > 80) {
       this.configStatus.dataset.l10nId = "umbral-ai-invalid-config";
       return;
     }
+    this.save.disabled = true;
     try {
+      const previous = this.getEndpoint(Services.prefs.getStringPref("umbral.ai.endpoint", ""));
+      if (this.clearKey.checked) await this.removeAPIKey();
+      else if (this.apiKey.value) await this.saveAPIKey(this.apiKey.value, endpoint.href);
+      else if (previous && previous.href !== endpoint.href &&
+               !Services.prefs.prefHasUserValue("umbral.ai.legacy-key-endpoint")) {
+        Services.prefs.setStringPref("umbral.ai.legacy-key-endpoint", previous.href);
+      }
       Services.prefs.setStringPref("umbral.ai.endpoint", endpoint.href);
       Services.prefs.setStringPref("umbral.ai.model", model);
-      if (this.clearKey.checked) await this.removeAPIKey();
-      else if (this.apiKey.value) await this.saveAPIKey(this.apiKey.value);
       Services.prefs.setBoolPref("umbral.ai.enabled", this.enabled.checked);
       this.apiKey.value = "";
       this.clearKey.checked = false;
       this.configStatus.dataset.l10nId = "umbral-ai-config-saved";
     } catch {
       this.configStatus.dataset.l10nId = "umbral-ai-config-error";
+    } finally {
+      this.save.disabled = false;
     }
   },
 
-  async saveAPIKey(value) {
+  async saveAPIKey(value, endpoint) {
     const LoginInfo = Components.Constructor(
       "@mozilla.org/login-manager/loginInfo;1",
       Ci.nsILoginInfo,
@@ -824,7 +1085,7 @@ var gUmbralAISettings = {
       "chrome://umbral-ai",
       null,
       "Umbral local AI",
-      "api-key",
+      endpoint,
       value,
       "",
       "",
@@ -846,7 +1107,6 @@ var gUmbralAISettings = {
     for (const login of logins) await Services.logins.removeLoginAsync(login);
   },
 };
-
 
 /**
  * User-initiated SearXNG installation. The only network request here is made
@@ -873,7 +1133,7 @@ const UmbralSearxngSettings = {
     }
     this.initialized = true;
 
-    this.input.value = Services.prefs.getStringPref(this.URL_PREF, "");
+    this.input.value = this.instanceURL(Services.prefs.getStringPref(this.URL_PREF, ""));
     this.input.addEventListener("input", () => {
       this.pendingHTTPURL = "";
       this.pendingRemove = false;
@@ -924,6 +1184,12 @@ const UmbralSearxngSettings = {
     return { url, localHost };
   },
 
+  // The stored OpenSearch descriptor includes our autocomplete flag. Only
+  // remove the suffix generated by Umbral, never invalid user-supplied input.
+  instanceURL(descriptor) {
+    return descriptor.replace(/\/opensearch\.xml\?autocomplete=$/i, "");
+  },
+
   descriptorURL(url) {
     if (/\/opensearch\.xml$/i.test(url.pathname)) {
       url.searchParams.set("autocomplete", "");
@@ -936,6 +1202,8 @@ const UmbralSearxngSettings = {
   },
 
   async addOrUpdate() {
+    if (this.busy) return;
+    this.pendingRemove = false;
     let parsed;
     let location;
     try {
@@ -954,6 +1222,9 @@ const UmbralSearxngSettings = {
       this.pendingHTTPURL = "";
       location = this.descriptorURL(parsed.url);
       this.setStatus("zen-searxng-checking");
+      this.busy = true;
+      this.addButton.disabled = this.removeButton.disabled = true;
+      this.input.disabled = true;
       await this.replaceEngine(location);
       this.setStatus("zen-searxng-added");
     } catch (error) {
@@ -964,7 +1235,39 @@ const UmbralSearxngSettings = {
           : "zen-searxng-error"
       );
     }
+    this.busy = false;
+    this.input.disabled = false;
     this.updateControls();
+  },
+
+  async prepareEngine(location) {
+    // Use Firefox's OpenSearch parser without registering the engine yet.
+    // The existing engine (often with the same name) must remain usable while
+    // the request is in flight, even if both endpoints are offline.
+    const { loadAndParseOpenSearchEngine } = ChromeUtils.importESModule(
+      "moz-src:///toolkit/components/search/OpenSearchLoader.sys.mjs"
+    );
+    const { OpenSearchEngine } = ChromeUtils.importESModule(
+      "moz-src:///toolkit/components/search/OpenSearchEngine.sys.mjs"
+    );
+    const engineData = await loadAndParseOpenSearchEngine(
+      Services.io.newURI(location),
+      null,
+      null
+    );
+    const engine = new OpenSearchEngine({ engineData });
+    const template = engine.getURLOfType("text/html")?.template;
+    if (
+      !template ||
+      new URL(template.replaceAll("{searchTerms}", "test"), location).origin !==
+        new URL(location).origin
+    ) {
+      throw new Error("incompatible-descriptor");
+    }
+    if (engine.getURLOfType("application/x-suggestions+json")) {
+      throw new Error("suggestions-present");
+    }
+    return engine;
   },
 
   async replaceEngine(location) {
@@ -972,69 +1275,56 @@ const UmbralSearxngSettings = {
     await service.init();
     const oldId = Services.prefs.getStringPref(this.ID_PREF, "");
     const oldEngine = oldId ? service.getEngineById(oldId) : null;
-    const oldURL = Services.prefs.getStringPref(this.URL_PREF, "");
-    const oldIsDefault = oldEngine === service.defaultEngine;
-    const oldIsPrivateDefault =
-      oldEngine && oldEngine === service.defaultPrivateEngine;
-    let engine;
-    let oldRemoved = false;
+    const engine = await this.prepareEngine(location);
+    // Another preferences window may have changed the selection or removed
+    // the engine during the download. Never overwrite that newer decision.
+    if (
+      Services.prefs.getStringPref(this.ID_PREF, "") !== oldId ||
+      (oldId && service.getEngineById(oldId) !== oldEngine)
+    ) {
+      throw new Error("engine-changed");
+    }
+    const duplicate = service.getEngineByName(engine.name);
+    if (duplicate && duplicate !== oldEngine) {
+      throw new Error("duplicate-title");
+    }
+
+    const normal = oldEngine && oldEngine === service.defaultEngine;
+    const privateDefault = oldEngine && oldEngine === service.defaultPrivateEngine;
+    const restoreDefaults = async replacement => {
+      if (normal) {
+        await service.setDefault(replacement, service.CHANGE_REASON.USER);
+      }
+      // A shared private default already follows the normal selection.
+      if (privateDefault && service.defaultPrivateEngine !== replacement) {
+        await service.setDefaultPrivate(replacement, service.CHANGE_REASON.USER);
+      }
+    };
+    if (oldEngine) {
+      engine.alias = oldEngine.alias;
+      await service.removeEngine(oldEngine, service.CHANGE_REASON.USER);
+    }
     try {
-      if (oldEngine) {
-        await service.removeEngine(oldEngine, service.CHANGE_REASON.USER);
-        oldRemoved = true;
+      await service.addSearchEngine(engine);
+      if (service.getEngineById(engine.id) !== engine) {
+        throw new Error("engine-not-registered");
       }
-      engine = await service.addOpenSearchEngine(location, null, null);
-      const searchURL = engine.getURLOfType("text/html");
-      let targetURL;
-      try {
-        targetURL = searchURL?.template
-          ? new URL(
-              searchURL.template.replaceAll("{searchTerms}", "test"),
-              location
-            )
-          : null;
-      } catch {
-        targetURL = null;
-      }
-      if (!targetURL || targetURL.origin !== new URL(location).origin) {
-        throw new Error("incompatible-descriptor");
-      }
-      if (engine.getURLOfType("application/x-suggestions+json")) {
-        throw new Error("suggestions-present");
-      }
-      if (oldIsDefault) {
-        await service.setDefault(engine, service.CHANGE_REASON.USER);
-      }
-      if (oldIsPrivateDefault) {
-        await service.setDefaultPrivate(engine, service.CHANGE_REASON.USER);
-      }
-      Services.prefs.setStringPref(this.ID_PREF, engine.id);
-      Services.prefs.setStringPref(this.URL_PREF, location);
-      this.input.value = location.replace(/\/opensearch\.xml\?.*$/, "");
+      await restoreDefaults(engine);
     } catch (error) {
-      if (engine) {
-        try {
-          await service.removeEngine(engine, service.CHANGE_REASON.USER);
-        } catch (removeError) {
-          console.error("Could not remove rejected SearXNG engine", removeError);
-        }
+      if (service.getEngineById(engine.id) === engine) {
+        await service.removeEngine(engine, service.CHANGE_REASON.USER);
       }
-      if (oldRemoved && oldURL) {
-        try {
-          const restored = await service.addOpenSearchEngine(oldURL, null, null);
-          if (oldIsDefault) {
-            await service.setDefault(restored, service.CHANGE_REASON.USER);
-          }
-          if (oldIsPrivateDefault) {
-            await service.setDefaultPrivate(restored, service.CHANGE_REASON.USER);
-          }
-          Services.prefs.setStringPref(this.ID_PREF, restored.id);
-        } catch (restoreError) {
-          console.error("Could not restore previous SearXNG engine", restoreError);
-        }
+      if (oldEngine) {
+        // Reuse the local object, including its identity and customizations.
+        // Recovering from a registration error must never require the network.
+        await service.addSearchEngine(oldEngine);
+        await restoreDefaults(oldEngine);
       }
       throw error;
     }
+    Services.prefs.setStringPref(this.ID_PREF, engine.id);
+    Services.prefs.setStringPref(this.URL_PREF, location);
+    this.input.value = this.instanceURL(location);
   },
 
   async remove() {
@@ -1055,8 +1345,8 @@ const UmbralSearxngSettings = {
       this.setStatus("zen-searxng-no-fallback");
       return;
     }
-    if (!this.pendingRemove) {
-      this.pendingRemove = true;
+    if (this.pendingRemove !== id) {
+      this.pendingRemove = id;
       this.setStatus(
         isDefault || isPrivateDefault
           ? "zen-searxng-remove-active"
@@ -1069,7 +1359,7 @@ const UmbralSearxngSettings = {
     if (isDefault) {
       await service.setDefault(fallback, service.CHANGE_REASON.USER);
     }
-    if (isPrivateDefault) {
+    if (isPrivateDefault && service.defaultPrivateEngine !== fallback) {
       await service.setDefaultPrivate(fallback, service.CHANGE_REASON.USER);
     }
     Services.prefs.clearUserPref(this.ID_PREF);

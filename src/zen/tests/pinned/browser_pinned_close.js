@@ -29,3 +29,25 @@ add_task(async function test_Unload_NoReset_Pinned() {
     }
   );
 });
+
+add_task(async function test_unpin_while_state_is_being_flushed() {
+  await BrowserTestUtils.withNewTab(
+    { gBrowser, url: "https://example.com/pending-pin" },
+    async browser => {
+      const tab = gBrowser.getTabForBrowser(browser);
+      gBrowser.pinTab(tab);
+      await TestUtils.waitForCondition(
+        () => tab._zenPinnedInitialState?.entry?.url,
+        "The pinned tab has an initial address"
+      );
+      const pending = gZenWindowSync.setPinnedTabState(tab);
+      gBrowser.unpinTab(tab);
+      await pending;
+      ok(!tab.pinned, "The tab stays unpinned");
+      ok(
+        !tab._zenPinnedInitialState,
+        "A late flush does not recreate the pinned state"
+      );
+    }
+  );
+});

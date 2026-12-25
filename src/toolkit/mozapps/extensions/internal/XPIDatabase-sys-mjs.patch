@@ -1,0 +1,29 @@
+diff --git a/toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs b/toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs
+index 1e15dba810..4a3b9761d7 100644
+--- a/toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs
++++ b/toolkit/mozapps/extensions/internal/XPIDatabase.sys.mjs
+@@ -3436,7 +3436,9 @@ export const XPIDatabaseReconcile = {
+           aLocation,
+           aOldAddon
+         );
+-      } else {
++      } else if (aLocation.name !== KEY_APP_PROFILE || !aNewAddon.sourceBundle) {
++        // A staged profile update already has the URI of its installed XPI
++        // from the sourceBundle setter. Its old profile may have moved.
+         aNewAddon.rootURI = aOldAddon.rootURI;
+       }
+
+@@ -3699,7 +3701,12 @@ export const XPIDatabaseReconcile = {
+         xpiState,
+         newAddon
+       );
+-    } else if (oldAddon.path != xpiState.path) {
++    } else if (
++      oldAddon.path != xpiState.path ||
++      (installLocation.name === KEY_APP_PROFILE &&
++        xpiState.file &&
++        oldAddon.rootURI !== xpiState.rootURI)
++    ) {
+       newAddon = this.updatePath(installLocation, oldAddon, xpiState);
+     } else if (aUpdateCompatibility || aSchemaChange) {
+       newAddon = this.updateCompatibility(

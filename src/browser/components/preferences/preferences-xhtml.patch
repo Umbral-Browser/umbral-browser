@@ -1,16 +1,17 @@
 diff --git a/browser/components/preferences/preferences.xhtml b/browser/components/preferences/preferences.xhtml
+index 981ba10757..5ebff3525a 100644
 --- a/browser/components/preferences/preferences.xhtml
 +++ b/browser/components/preferences/preferences.xhtml
-@@ -29,6 +29,8 @@
-   <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-pane.css" />
+@@ -30,6 +30,8 @@
    <link rel="stylesheet" href="chrome://browser/content/preferences/widgets/setting-control.css" />
    <link rel="stylesheet" href="chrome://browser/content/ipprotection/vpn-site-rules-list.css" />
-+
-+#include zen-preferences-links.xhtml
  
++#include zen-preferences-links.xhtml
++
    <link rel="localization" href="branding/brand.ftl"/>
    <link rel="localization" href="browser/browser.ftl"/>
-@@ -105,16 +107,31 @@
+     <!-- Used by fontbuilder.js -->
+@@ -105,16 +107,36 @@
    <hbox flex="1">
  
      <html:moz-page-nav id="categories" data-l10n-id="category-nav-heading" allownoselection="true">
@@ -30,6 +31,11 @@ diff --git a/browser/components/preferences/preferences.xhtml b/browser/componen
 +        iconsrc="chrome://mozapps/skin/extensions/category-themes.svg"
 +        data-l10n-id="pane-zen-marketplace-title">
 +      </html:moz-page-nav-button>
++      <html:moz-page-nav-button id="category-umbral"
++        view="paneUmbral"
++        iconsrc="chrome://browser/skin/zen-icons/settings.svg"
++        data-l10n-id="umbral-settings-title">
++      </html:moz-page-nav-button>
 +      <html:moz-page-nav-button id="category-umbral-ai"
 +        view="paneUmbralAI"
 +        iconsrc="chrome://browser/skin/preferences/category-privacy-security.svg"
@@ -44,20 +50,20 @@ diff --git a/browser/components/preferences/preferences.xhtml b/browser/componen
        </html:moz-page-nav-button>
        <html:moz-page-nav-button id="category-home"
          view="paneHome"
-@@ -209,6 +226,12 @@
-         support-page="preferences"
+@@ -210,6 +232,12 @@
          iconsrc="chrome://global/skin/icons/help.svg"
          data-l10n-id="help-button-label2">
-+      </html:moz-page-nav-button>
+       </html:moz-page-nav-button>
 +      <html:moz-page-nav-button id="umbralSupportButton"
 +        slot="secondary-nav"
 +        iconsrc="chrome://global/skin/icons/heart.svg"
 +        data-l10n-id="umbral-support-button"
 +        href="https://ko-fi.com/umbralbrowser">
-       </html:moz-page-nav-button>
++      </html:moz-page-nav-button>
      </html:moz-page-nav>
  
-@@ -242,6 +265,19 @@
+     <keyset>
+@@ -242,6 +270,20 @@
          <vbox id="mainPrefPane">
  #include searchResults.inc.xhtml
  #include main.inc.xhtml
@@ -73,7 +79,21 @@ diff --git a/browser/components/preferences/preferences.xhtml b/browser/componen
 +      <html:p id="umbralSearxngStatus" role="status" aria-live="polite" />
 +    </vbox>
 +#include zenMarketplace.inc.xhtml
++#include zenUmbral.inc.xhtml
 +#include zenUmbralAI.inc.xhtml
          </vbox>
        </vbox>
      </vbox>
+diff --git a/toolkit/content/widgets/moz-page-nav/moz-page-nav.css b/toolkit/content/widgets/moz-page-nav/moz-page-nav.css
+index bb9a418a15..bde9fb8971 100644
+--- a/toolkit/content/widgets/moz-page-nav/moz-page-nav.css
++++ b/toolkit/content/widgets/moz-page-nav/moz-page-nav.css
+@@ -58,7 +58,7 @@ nav {
+     display: inline-block;
+     height: var(--page-nav-heading-logo-size);
+     width: var(--page-nav-heading-logo-size);
+-    background: image-set(url("chrome://branding/content/about-logo.png"), url("chrome://branding/content/about-logo@2x.png") 2x) no-repeat center;
++    background: var(--page-nav-heading-logo, image-set(url("chrome://branding/content/about-logo.png"), url("chrome://branding/content/about-logo@2x.png") 2x)) no-repeat center;
+     background-size: auto;
+     background-size: var(--page-nav-heading-logo-size);
+     /* heading logo should be centered above button icons */

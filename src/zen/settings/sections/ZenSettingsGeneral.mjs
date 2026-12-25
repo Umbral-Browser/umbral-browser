@@ -322,9 +322,15 @@ export class ZenSettingsGeneral {
   /* Updates */
 
   #initUpdates() {
+    document.l10n.setAttributes(
+      document.getElementById("umbral-settings-current-version"),
+      "zen-settings-window-update-version",
+      { version: lazy.AppConstants.MOZ_APP_VERSION_DISPLAY }
+    );
     if (
       !lazy.AppConstants.MOZ_UPDATER ||
       Services.sysinfo.getProperty("isPackagedApp") ||
+      !Services.prefs.getStringPref("app.update.url", "") ||
       !Services.policies.isAllowed("appUpdate")
     ) {
       return;

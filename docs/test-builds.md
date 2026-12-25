@@ -1,10 +1,68 @@
 # Umbral test builds
 
+## Choose the application version
+
+Use a unique three-part stable Umbral version for every future stable package.
+The checked-in version is a local development candidate until its owner
+explicitly publishes it. The Firefox base and extension versions are independent.
+
+```sh
+# Only when preparing a different version, substitute the desired X.Y.Z.
+python3 scripts/umbral_version.py --set X.Y.Z
+npm run version:check
+npm run test:quick
+```
+
+The version tool updates the release and unofficial brands in `surfer.json`,
+`package.json` and both root entries in `package-lock.json`. Review the changes
+together. An optional manual build input must match the repository. A stable
+tag must be `vX.Y.Z` and also match. Check it with
+`python3 scripts/umbral_version.py --tag vX.Y.Z`. Rebuild after a version change.
+The generated `browser/config/version*.txt`, package `application.ini`, both
+application version constants and running browser must agree. The version
+page uses the running browser's own version.
+
+Some old builds report `1.0.0` or `1.26b` despite different publication
+labels. The comparison recognizes the verified Linux v1.0.3 build only when
+the OS, version, build ID and full source revision match. It leaves ambiguous
+legacy builds to manual review. Those installed builds cannot acquire the
+new notice feature until replaced. Nothing here changes published artifacts.
+
+The package includes the `DisableAppUpdate` policy and a locked empty update
+URL. Firefox may therefore show a managed-browser message in Settings. You
+can inspect the active policies at `about:policies`. This bundled policy
+only concerns the application updater. Extension updates remain enabled.
+The optional GitHub check links to a stable version after consent.
+
+## Refresh a development build
+
+First run `npm run build` for the application version you intend to test.
+After a patch, catalog or manifest change, run `npm run import` again.
+For interface-only work, `npm run build:ui -- --jobs 3` uses Mach's selected
+object directory and preserves the existing build ID. A standalone
+`mach build faster` can give both INI files a fresh ID without relinking
+Gecko. If the previous version or native ID differs, use a full build.
+
+Verify the result with
+`python3 scripts/tests/umbral_package_startup.py /absolute/path/to/zen`.
+The argument can also point to `zen.exe` on Windows. The check opens Home
+in an isolated profile, verifies the PNG dimensions, and compares the
+launcher and platform IDs the browser recorded with the two package INI
+files. Run it before trusting metadata from a partial build.
+
 ## Download the Linux Flatpak from GitHub Actions
 
-Each push to a branch runs **Umbral Flatpak** for the latest commit in that push.
-Local commits and tag pushes do not trigger it. You can also select **Run workflow**
-and choose a branch. The version defaults to the stable label in `surfer.json`.
+**Umbral checks** runs the fast suite on pull requests and pushes to `main`
+and `stable`. **Umbral Flatpak** runs for changes outside documentation on
+those branches, tags starting with `v`, or a manual dispatch. The Windows
+installer build remains manual. Neither test workflow publishes a release.
+
+The inherited Twilight workflow is manual in this tree. Its former scheduled
+trigger has been removed. The stable and Twilight workflows default to
+`create_release: false`. Updating the release tag or publishing update
+manifests requires that input to be explicitly enabled. The inherited signing
+and deployment steps refer to upstream infrastructure and have not been
+validated for Umbral. Use the test workflows for local candidates.
 
 Open **Actions → Umbral Flatpak**, select the run for your commit, and download
 `umbral-linux-x86_64-flatpak` under **Artifacts**. Extract the ZIP to get
@@ -16,43 +74,39 @@ The packages are built from the checked-out Umbral sources and work independentl
 
 ## Linux x86_64: build, package, install
 
-The main `engine/obj-x86_64-pc-linux-gnu/dist/bin/zen` executable is dated **October 25, 2026**. A separate clean-tree build was compiled later as a source-regeneration check; it is validation evidence, not the packaging target. The timestamp of the main executable alone does not establish whether it contains a particular UI change. The commands below use the main checkout: import the current persistent sources, rebuild that object tree, then package it. They do not download a new Firefox/Zen base. On this machine, the engine tree occupies about 23 GiB, including a 17 GiB Linux object directory; the workspace volume has 546 GiB free, and `~/.mozbuild` occupies 3.1 GiB on a home volume with 109 GiB free.
+Start with an initialized checkout and a working Firefox toolchain.
+For reproducible validation use a separate build directory with an empty
+`dist/`. The packaging scripts regenerate files there. Keep earlier packages
+elsewhere. Reapply the project catalogs after fetching the pinned translations.
 
 From the repository root:
 
 ```sh
 npm run import
+bash scripts/download-language-packs.sh
 SURFER_PLATFORM=linux SURFER_COMPAT=x86_64 MOZ_PURGE_CACHES=1 npm run build
 SURFER_PLATFORM=linux SURFER_COMPAT=x86_64 npm run package
 ls -lh dist/zen-*.tar.xz
 ```
 
-`npm run import` applies the persistent sources and patches to the existing generated engine tree. `npm run build` compiles them, reusing valid build outputs. `npm run package` creates the compressed Linux archive under `dist/`; the exact archive name includes the application version and locale.
+`npm run import` applies the persistent sources and patches to the existing generated engine tree. Unattended builds stop if Surfer’s recorded patch count differs from the current source count. Changed patch contents can keep the same count, so rerun the import whenever you edit patches. `npm run build` compiles them, reusing valid build outputs. `npm run package` creates the compressed Linux archive under `dist/`; the exact archive name includes the application version and locale.
 
-Before installing, check the archive’s browser files, Umbral icon, signed uBlock Origin XPI, and x86_64 executable:
+Verify the generated versions, final archive, both `omni.ja` files, English
+and Spanish resources, extension hash and signature files, architecture,
+updater policy and startup with an isolated profile.
 
 ```sh
-set -euo pipefail
-archive_file="$(find dist -maxdepth 1 -type f -name 'zen-*.tar.xz' -printf '%T@ %p\n' | sort -nr | sed -n '1s/^[^ ]* //p')"
+python3 scripts/umbral_version.py --engine engine
+archive_file="$(find dist -maxdepth 1 -type f -name 'zen-*.tar.xz' -print -quit)"
 test -n "$archive_file"
-entries="$(tar -tJf "$archive_file")"
-printf '%s\n' "$entries" | grep -Eq '(^|/)browser/omni\.ja$'
-printf '%s\n' "$entries" | grep -Eq '(^|/)browser/chrome/icons/default/default128\.png$'
-xpi_path="$(printf '%s\n' "$entries" | awk '$0 ~ /(^|\/)distribution\/extensions\/uBlock0@raymondhill\.net\.xpi$/ { print; exit }')"
-binary_path="$(printf '%s\n' "$entries" | awk '$0 ~ /(^|\/)zen$/ { print; exit }')"
-test -n "$xpi_path"
-test -n "$binary_path"
-verify_dir="$(mktemp -d)"
-trap 'rm -rf "$verify_dir"' EXIT
-tar -xJOf "$archive_file" "$xpi_path" > "$verify_dir/umbral-ublock.xpi"
-tar -xJOf "$archive_file" "$binary_path" > "$verify_dir/umbral-zen"
-file "$verify_dir/umbral-zen" | grep -Eq 'ELF 64-bit LSB.*x86-64'
-unzip -tq "$verify_dir/umbral-ublock.xpi"
-echo '5b74415860456370644bd80f16125e865b0e6c356bb5dfcfb84069967eaa5287  '"$verify_dir/umbral-ublock.xpi" | sha256sum -c -
-xpi_entries="$(unzip -Z1 "$verify_dir/umbral-ublock.xpi")"
-printf '%s\n' "$xpi_entries" | grep -Fxq 'META-INF/mozilla.rsa'
-printf '%s\n' "$xpi_entries" | grep -Fxq 'META-INF/mozilla.sf'
+python3 scripts/verify_umbral_package.py "$archive_file" --platform linux
+stage="$(mktemp -d)"
+tar -xJf "$archive_file" -C "$stage"
+python3 scripts/tests/umbral_package_startup.py "$stage/zen/zen"
 ```
+
+The last command checks a headless capture of Home and the version that
+the running application wrote in a disposable profile.
 
 To install the newest archive into `~/.local/opt/umbral`, back up any earlier app directory, install the application icon, and create a desktop launcher with a dedicated Umbral profile:
 
@@ -109,7 +163,10 @@ The executable is named `zen` by the inherited build configuration; its product 
 
 The Flatpak uses the separate application ID `io.github.martin08abm.umbralbrowser`. Flatpak keeps its writable app data below `~/.var/app/io.github.martin08abm.umbralbrowser`; the launcher also selects a profile under that app’s private data directory. It does not read or reuse Zen or Firefox profiles. This local test channel wraps the already-built Linux archive, including Umbral’s homepage, SearXNG setup, ETP settings and statistics, and the original signed uBlock Origin XPI. The archive and bundle can be generated from the same build, so `.tar.xz` remains available as the host-integrated alternative. This is a direct binary-packaging workflow, not a Flathub submission manifest.
 
-Install Flatpak and `flatpak-builder` from your Linux distribution. Configure the Flathub remote and install the SDK, runtime, and Firefox BaseApp used by Zen’s manifest:
+Install Flatpak from your Linux distribution. The optional `appstreamcli compose`
+tool adds a software catalog with the same version as the browser.
+The Linux workflow installs AppStream and its compose component. The separate
+manifest-based sandbox test helper also uses `flatpak-builder`. Configure the Flathub remote and install the SDK, runtime, and Firefox BaseApp used by Zen’s manifest:
 
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
@@ -120,6 +177,7 @@ Then build the current sources from the repository root:
 
 ```sh
 npm run import
+bash scripts/download-language-packs.sh
 SURFER_PLATFORM=linux SURFER_COMPAT=x86_64 MOZ_PURGE_CACHES=1 npm run build
 SURFER_PLATFORM=linux SURFER_COMPAT=x86_64 npm run package
 archive_file="$(find dist -maxdepth 1 -type f -name 'zen-*.tar.xz' -printf '%T@ %p\n' | sort -nr | sed -n '1s/^[^ ]* //p')"
@@ -127,7 +185,10 @@ test -n "$archive_file"
 bash scripts/build-flatpak.sh "$archive_file"
 ```
 
-The helper checks the archive contains the browser package and uBlock XPI and that its `zen` executable is a 64-bit x86_64 ELF. It then creates a local Flatpak repository and `dist/umbral-linux-x86_64.flatpak`. It does not publish the bundle. Building requires the Freedesktop 25.08 SDK/runtime and Mozilla Firefox BaseApp 25.08. The output is a single-file application bundle, not a self-contained runtime bundle; installing it needs access to the runtime and BaseApp. The bundle records Flathub as the runtime source, but Umbral itself is not submitted to Flathub.
+The helper validates the archive and extracted application before exporting
+a local Flatpak repository and the `dist/umbral-linux-x86_64.flatpak` bundle.
+Installing the bundle under its usual application ID can replace an existing
+installation. Use a separate test account or installation for isolation.
 
 On another computer, install the required runtime and BaseApp, then the local bundle:
 
@@ -153,57 +214,52 @@ uBlock Origin remains its original signed extension. The package contains its si
 
 The package copies the browser distribution and its existing notices unchanged. The project remains MPL-2.0; Mozilla/Firefox and Zen notices remain with their components, and uBlock Origin retains its upstream GPL-3.0-only license and attribution in the signed XPI. Flatpak metadata identifies the app license as MPL-2.0. Package build and physical-key runtime status are reported separately for each regenerated artifact.
 
-## Flathub source-build proposal: not ready for submission
+## Historical Flathub proposal for the Firefox 158.0.1 base
 
 Flathub’s current requirements say source-available applications must be built from source, all build dependencies must be declared as fetchable sources, and the build runs without network access. Submission PRs must not contain precompiled binaries; new submissions target the stable repository, and the manifest must use the newest hosted runtime. See [Flathub’s requirements](https://docs.flathub.org/docs/for-app-authors/requirements) and [submission checks](https://docs.flathub.org/docs/for-app-authors/submission).
 
-The direct test bundle above takes `dist/zen-*.tar.xz` as its input, so it is not suitable for Flathub. A local source-build proposal is in [`packaging/flathub-proposal/io.github.martin08abm.umbralbrowser.yml`](../packaging/flathub-proposal/io.github.martin08abm.umbralbrowser.yml). It points at the public Umbral source revision and the pinned Firefox 158.0.1 **source archive**, not the generated browser archive or Flatpak bundle. Its runtime/BaseApp are set to 26.08, the newest Flathub runtime branch checked on 2026-11-04; the matching Firefox BaseApp branch exists.
+The direct test bundle uses `dist/zen-*.tar.xz` and is unsuitable for a
+Flathub submission. The [local source-build proposal](../packaging/flathub-proposal/io.github.martin08abm.umbralbrowser.yml)
+from November 2026 used an older public Umbral revision, the Firefox 158.0.1
+source archive and the 26.08 runtime and BaseApp. The local 1.0.4 test build
+uses [Firefox 162.0](engine-source-bases.md). The old manifest cannot
+reproduce this build.
 
-This file is a proposal sketch, not a buildable or submit-ready manifest. The pinned Mozilla source archive URL returned HTTP 200; its SHA-256 is recorded from Surfer’s retained copy, but a Flathub-builder fetch has not been run. The clean Firefox base commit documented in [`engine-source-bases.md`](engine-source-bases.md) exists only in the local `engine/` repository, which has no remote, so the proposal uses the matching upstream source archive instead. Surfer’s existing build flow also downloads toolchains during `bootstrap`, and npm, Rust/Cargo, Python and Mozilla build dependencies have not yet been fully enumerated for Flathub’s offline builder. The persistent project source also contains the AMO-signed uBlock XPI; its treatment must be reconciled with Flathub’s source-only policy before submission. A reproducible offline toolchain/dependency manifest must be completed while keeping `surfer.json` pinned at Firefox 158.0.1.
+The archive checksum in the proposal came from Surfer’s retained source
+archive. A Flathub builder has yet to fetch it. For a future submission,
+match the Umbral revision, the Mozilla source archive and its checksum to
+the selected base in `surfer.json`. Check the supported runtimes again.
+The offline build still needs a complete list of bootstrap toolchains and
+npm, Cargo, Python and Mozilla dependencies. Review how to handle the
+bundled AMO-signed uBlock Origin XPI under Flathub’s source requirements.
 
 Before any submission, establish a stable release, build and test the manifest with Flathub’s builder and linter, ensure the manifest is at the repository root, check both Flathub architectures, and review permissions. In particular, `--device=all` is needed for the current Firefox hidraw WebAuthn path but exposes all `/dev` device nodes, and `--allow=devel` is another broad permission to justify or remove. Flathub’s policy also requires a stable submission and a human-managed review; this preparation does not publish or submit anything.
 
-## Windows x86_64: portable ZIP artifact
+## Windows x86_64 installer
 
-1. Open [Actions](https://github.com/Martin08ABM/umbral-browser/actions) in the Umbral repository.
-2. Select **Manual Windows x86_64 test build**, choose **Run workflow**, and provide a test version label if desired.
-3. When it finishes, download the `umbral-windows-x86_64` Actions artifact. GitHub downloads an outer artifact ZIP; extract it once to get `umbral-windows-x86_64.zip`, then extract that portable browser ZIP. The artifact is retained for three days and is not a public release.
-4. In PowerShell, from the extracted browser files, create and use a dedicated profile:
+1. Run **Manual Windows x86_64 test build** on the desired commit. Leave the version check empty or enter its exact stable version.
+2. Wait for packaging and the Windows start-up check. Download the `umbral-windows-x86_64-installer` Actions artifact within three days.
+3. Extract the artifact ZIP once. The result is `umbral-windows-x86_64-installer.exe`. The browser ZIP is an internal intermediate file.
+4. Test the installer in a disposable Windows account or VM. This test artifact is unsigned. Respect any Windows or administrator restrictions on execution.
 
-```powershell
-$profilePath = Join-Path $env:LOCALAPPDATA 'Umbral\TestProfile'
-New-Item -ItemType Directory -Force -Path $profilePath | Out-Null
-$browser = Get-ChildItem -Path . -Filter zen.exe -Recurse | Select-Object -First 1
-if (-not $browser) { throw 'zen.exe was not found in the extracted package' }
-& $browser.FullName -no-remote -profile $profilePath
-```
-
-This is a portable ZIP with no installer. The `-no-remote` flag and explicit profile path keep the test session separate from Firefox and Zen profiles. The workflow produces the ZIP from `npm run package`, checks its archive contents, executable architecture and signed uBlock XPI, then uploads it as `umbral-windows-x86_64`.
-
-### Manually update an existing portable installation
-
-There is no automatic updater. To try a newer workflow build while keeping the profile already used by your Umbral shortcut:
-
-1. Close every Umbral window and wait for `zen.exe` to exit in Task Manager.
-2. Run the **Manual Windows x86_64 test build** workflow and download its `umbral-windows-x86_64` artifact before the three-day retention expires.
-3. Extract GitHub’s outer artifact ZIP, then extract the inner `umbral-windows-x86_64.zip` into a temporary folder.
-4. Copy the extracted browser files over the existing Umbral installation folder and allow file overwrites. Do not remove or replace the profile directory. If your shortcut passes `-profile`, keep the same path and arguments; otherwise reopen `zen.exe` the same way you used before.
-
-The workflow creates test artifacts only. There is no public Windows download page or production release to link to yet.
-
-The build is unsigned. Windows may identify it as an unknown publisher or show a SmartScreen warning; Smart App Control can block unsigned executables under some configurations. The workflow does not disable or alter those protections. Windows signing would require an Authenticode signing identity and protected signing credentials.
-
-## What the workflows build
-
-The Windows workflow follows the existing Zen release-build setup and runs on Ubuntu. It obtains Wine and a Visual Studio 2026 sysroot with the Windows SDK through Mozilla’s `get_vs.py`, bootstraps Clang, installs the pinned Rust MSVC target and downloads the Windows API bindings version named by the source tree. The workflow checks those paths before compiling.
-
-The Windows workflow validates the portable ZIP, required browser bundle, included signed uBlock XPI and executable architecture before upload.
-
-The imported Umbral sources include the homepage, search configuration and SearXNG setup, Firefox ETP settings and ETP statistics service, and the original signed uBlock Origin XPI. New profiles default Firefox Accounts off and hide its account entry points. Windows `.ico`/Start tiles are supplied by the persistent Umbral platform-icon patch. The Linux launcher uses the Umbral icon from the packaged browser.
+The build runs on Ubuntu using the pinned Windows toolchain. It validates
+both the internal ZIP and the installer’s extracted `core` directory. A
+second job on `windows-latest` extracts that same EXE with 7-Zip, checks
+the packaged resources, then starts `core/zen.exe` headlessly with a fresh
+temporary profile. It verifies the recorded version and the Home screenshot.
+Both jobs exercise the English and Spanish UI, settings, concurrent Home edits,
+history limits on restart, session restore and network blocking. They use the
+matching Marionette client
+from the engine checkout. The separate `umbral-test-driver` artifact expires
+after one day and is only needed by the Windows job. The tests restore a
+pinned tab, check both sidebar layouts, and verify the ad and control requests
+when a page opens at launch and again after startup. They use disposable profiles and never invoke the installer
+wizard. For a release candidate, separately check clean installation, upgrade
+from an older Windows build, a signed extension update and uninstall on Windows.
 
 ## Runner resources and artifact lifetime
 
-The Linux and Windows test workflows use GitHub’s standard `ubuntu-24.04` runners.
+The Linux build and Windows cross-build use `ubuntu-24.04` runners.
 They free disk space before checkout. The Flatpak build disables PGO and LTO
 and removes the object directory after packaging to leave room for the Flatpak SDK.
 The Windows artifact expires after three days.

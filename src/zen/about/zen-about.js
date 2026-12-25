@@ -7,6 +7,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   AppUpdater: "resource://gre/modules/AppUpdater.sys.mjs",
+  ZEN_BASE: "chrome://browser/content/UmbralRelease.sys.mjs",
   DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
 });
 
@@ -78,6 +79,7 @@ class nsZenAboutDialog {
     const args = {
       version: lazy.AppConstants.MOZ_APP_VERSION_DISPLAY,
       firefoxVersion: lazy.AppConstants.ZEN_FIREFOX_VERSION,
+      zenVersion: lazy.ZEN_BASE,
       arch: this.#arch,
     };
     let versionId = "zen-about-version";
@@ -92,7 +94,7 @@ class nsZenAboutDialog {
     );
     document.l10n.setAttributes(
       document.getElementById("zen-about-firefox-version"),
-      "zen-about-firefox-version",
+      "umbral-about-engines",
       args
     );
     const version = document.getElementById("zen-about-version");
@@ -114,7 +116,8 @@ class nsZenAboutDialog {
    */
   get buildInfo() {
     return [
-      `${Services.appinfo.name} ${lazy.AppConstants.MOZ_APP_VERSION_DISPLAY} (${this.#arch})`,
+      `Umbral ${lazy.AppConstants.MOZ_APP_VERSION_DISPLAY} (${this.#arch})`,
+      `Zen ${lazy.ZEN_BASE}`,
       `Firefox ${lazy.AppConstants.ZEN_FIREFOX_VERSION}`,
       `Build ID ${Services.appinfo.appBuildID}`,
       `${Services.sysinfo.getProperty("name")} ${Services.sysinfo.getProperty("version")}`,
@@ -178,7 +181,12 @@ class nsZenAboutDialog {
   }
 
   #initUpdater() {
-    if (!lazy.AppConstants.MOZ_UPDATER) {
+    // Opening About must not start a system update or a GitHub version lookup.
+    if (
+      !lazy.AppConstants.MOZ_UPDATER ||
+      !Services.policies.isAllowed("appUpdate") ||
+      !Services.prefs.getStringPref("app.update.url", "")
+    ) {
       document.getElementById("zen-about-update").hidden = true;
       return;
     }

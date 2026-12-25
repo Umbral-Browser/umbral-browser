@@ -62,3 +62,17 @@ zen-about-community = { -brand-short-name } is free and open source, built on { 
 zen-about-license = License
 zen-about-rights = Your rights
 zen-about-privacy = Privacy
+
+## Umbral Browser
+# $zenVersion identifies the Zen source. $firefoxVersion is the Gecko engine version.
+umbral-about-engines = Zen { $zenVersion } · Gecko { $firefoxVersion }
+umbral-about-donate-zen = Donate to Zen
+umbral-about-privacy-settings = Privacy settings
+umbral-version-title = What’s new in Umbral
+umbral-version-number = Version { $version }
+umbral-version-features = What’s new
+umbral-version-home = Shortcut changes appear in every window. You can limit the tracker count to the current profile.
+umbral-version-notices = If you enable notifications, Umbral checks GitHub for stable versions. You decide when to download and install.
+umbral-version-history = By default, local AI chats disappear when you quit the browser. If you choose to keep them, they’re stored unencrypted in your profile.
+umbral-version-settings = Versions and Home
+umbral-version-back = Go to Home

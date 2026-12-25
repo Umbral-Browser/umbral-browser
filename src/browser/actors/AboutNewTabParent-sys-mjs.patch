@@ -1,10 +1,10 @@
 diff --git a/browser/actors/AboutNewTabParent.sys.mjs b/browser/actors/AboutNewTabParent.sys.mjs
-index 1b0427ef74..7820a20a5e 100644
+index 1b0427ef74..bfd6f1e810 100644
 --- a/browser/actors/AboutNewTabParent.sys.mjs
 +++ b/browser/actors/AboutNewTabParent.sys.mjs
 @@ -5,6 +5,9 @@
  const lazy = {};
- 
+
  ChromeUtils.defineESModuleGetters(lazy, {
 +  AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
 +  PrivacyMetricsService:
@@ -12,10 +12,11 @@ index 1b0427ef74..7820a20a5e 100644
    AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
    ASRouter: "resource:///modules/asrouter/ASRouter.sys.mjs",
  });
-@@ -13,6 +16,42 @@ ChromeUtils.defineESModuleGetters(lazy, {
+@@ -13,31 +16,140 @@ ChromeUtils.defineESModuleGetters(lazy, {
  //   browser -> { actor, browser, browsingContext, portID, url, loaded }
  let gLoadedTabs = new Map();
- 
+
++let gUmbralShortcutsRevision = 0;
 +const UMBRAL_SHORTCUTS_PREF = "browser.newtabpage.umbral.shortcuts";
 +
 +function normalizeUmbralShortcuts(shortcuts) {
@@ -23,6 +24,7 @@ index 1b0427ef74..7820a20a5e 100644
 +    return null;
 +  }
 +  const normalized = [];
++  const ids = new Set();
 +  for (const shortcut of shortcuts) {
 +    if (
 +      !shortcut ||
@@ -47,26 +49,154 @@ index 1b0427ef74..7820a20a5e 100644
 +    ) {
 +      return null;
 +    }
-+    normalized.push({ name: shortcut.name.trim(), url: url.href });
++    // Legacy lists have no IDs. Preserve their identity up to the first write.
++    const id = shortcut.id ?? "legacy-" + normalized.length;
++    if (typeof id !== "string" || !id || id.length > 64 || ids.has(id) ||
++        url.href.length > 2048) {
++      return null;
++    }
++    ids.add(id);
++    normalized.push({ id, name: shortcut.name.trim(), url: url.href });
 +  }
 +  return normalized;
++}
++
++function readUmbralShortcuts() {
++  try {
++    return normalizeUmbralShortcuts(
++      JSON.parse(Services.prefs.getStringPref(UMBRAL_SHORTCUTS_PREF, "[]"))
++    );
++  } catch {
++    return null;
++  }
++}
++
++// Every read/modify/write runs synchronously in the parent. Never overwrite the
++// current list with a stale snapshot supplied by a different tab.
++function updateUmbralShortcut({ action, target, entry }) {
++  const shortcuts = readUmbralShortcuts();
++  if (!shortcuts || Services.prefs.prefIsLocked(UMBRAL_SHORTCUTS_PREF)) {
++    return null;
++  }
++  const conflict = () => ({
++    conflict: true, shortcuts, revision: gUmbralShortcutsRevision,
++  });
++  let index = shortcuts.length;
++  if (action !== "add") {
++    index = shortcuts.findIndex(item =>
++      item.id === target?.id && item.name === target.name && item.url === target.url
++    );
++    if (index < 0) return conflict();
++  }
++  if (action === "add" || action === "edit") {
++    if (index >= 12) return conflict();
++    const id = shortcuts[index]?.id ?? Services.uuid.generateUUID().toString();
++    shortcuts[index] = { id, name: entry?.name, url: entry?.url };
++  } else if (action === "delete") {
++    shortcuts.splice(index, 1);
++    index = Math.min(index, shortcuts.length - 1);
++  } else if (action === "move-up" || action === "move-down") {
++    const next = index + (action === "move-up" ? -1 : 1);
++    if (next < 0 || next >= shortcuts.length) return conflict();
++    [shortcuts[index], shortcuts[next]] = [shortcuts[next], shortcuts[index]];
++    index = next;
++  } else {
++    return null;
++  }
++  const saved = normalizeUmbralShortcuts(shortcuts);
++  if (!saved) return null;
++  Services.prefs.setStringPref(UMBRAL_SHORTCUTS_PREF, JSON.stringify(saved));
++  return { shortcuts: saved, revision: ++gUmbralShortcutsRevision, index };
 +}
 +
  export class AboutNewTabParent extends JSWindowActorParent {
    static get loadedTabs() {
      return gLoadedTabs;
-@@ -109,6 +148,114 @@ export class AboutNewTabParent extends JSWindowActorParent {
+   }
+
++  #trackedTab = null;
++
+   getTabDetails() {
+-    let browser = this.browsingContext.top.embedderElement;
+-    return browser ? gLoadedTabs.get(browser) : null;
++    const details = this.#trackedTab;
++    return details && gLoadedTabs.get(details.browser) === details ? details : null;
+   }
+
+-  handleEvent(event) {
+-    if (event.type == "SwapDocShells") {
+-      let oldBrowser = this.browsingContext.top.embedderElement;
+-      let newBrowser = event.detail;
+-
+-      let tabDetails = gLoadedTabs.get(oldBrowser);
+-      if (tabDetails) {
+-        tabDetails.browser = newBrowser;
+-        gLoadedTabs.delete(oldBrowser);
+-        gLoadedTabs.set(newBrowser, tabDetails);
+-
+-        oldBrowser.removeEventListener("SwapDocShells", this);
+-        newBrowser.addEventListener("SwapDocShells", this);
++  #detach() {
++    const details = this.#trackedTab;
++    if (details) {
++      details.browser.removeEventListener("SwapDocShells", this);
++      // A replacement document may have already claimed this browser.
++      if (gLoadedTabs.get(details.browser) === details) {
++        gLoadedTabs.delete(details.browser);
+       }
++      this.#trackedTab = null;
++    }
++  }
++
++  didDestroy() {
++    this.#detach();
++  }
++
++  handleEvent(event) {
++    if (event.type !== "SwapDocShells") {
++      return;
++    }
++    const details = this.getTabDetails();
++    if (!details || event.currentTarget !== details.browser) {
++      return;
+     }
++    this.#detach();
++    details.browser = event.detail;
++    this.#trackedTab = details;
++    gLoadedTabs.set(details.browser, details);
++    details.browser.addEventListener("SwapDocShells", this);
+   }
+
+   /**
+@@ -100,15 +212,123 @@ export class AboutNewTabParent extends JSWindowActorParent {
+           portID: message.data.portID,
+           url: message.data.url,
+         };
++        this.#detach();
++        this.#trackedTab = tabDetails;
+         gLoadedTabs.set(browser, tabDetails);
+
+         browser.addEventListener("SwapDocShells", this);
+-        browser.addEventListener("EndSwapDocShells", this);
+
+         this.notifyActivityStreamChannel("onNewTabInit", message, tabDetails);
          break;
        }
- 
+
 +      case "UmbralHome:GetUboStatus": {
 +        const tabDetails = this.getTabDetails();
 +        if (
-+          !tabDetails ||
++          tabDetails?.actor !== this ||
 +          !["about:home", "about:newtab"].includes(tabDetails.url)
 +        ) {
 +          return null;
 +        }
++        // Accessing this.browsingContext after the actor was destroyed throws.
++        // A tab can close or navigate while an add-on or database read is pending.
++        const isCurrent = () =>
++          this.manager?.isCurrentGlobal &&
++          !tabDetails.browsingContext.isDiscarded &&
++          gLoadedTabs.get(tabDetails.browser) === tabDetails;
 +        let status = "unavailable";
 +        try {
 +          const addon = await lazy.AddonManager.getAddonByID(
@@ -105,16 +235,19 @@ index 1b0427ef74..7820a20a5e 100644
 +          status = "unavailable";
 +          label = "Unavailable";
 +        }
++        if (!isCurrent()) {
++          return null;
++        }
++        const allProfiles = Services.prefs.getBoolPref(
++          "browser.newtabpage.umbral.allProfiles", true
++        );
 +        let stats = null;
 +        try {
-+          stats = await lazy.PrivacyMetricsService.getHomepageStats();
++          stats = await lazy.PrivacyMetricsService.getHomepageStats(allProfiles);
 +        } catch (error) {
 +          console.error("Umbral homepage could not read ETP metrics", error);
 +        }
-+        if (
-+          !this.browsingContext.isDiscarded &&
-+          this.getTabDetails()?.url === tabDetails.url
-+        ) {
++        if (isCurrent()) {
 +          this.sendAsyncMessage("UmbralHome:PrivacyData", {
 +            status,
 +            label: label.slice(0, 64),
@@ -122,51 +255,82 @@ index 1b0427ef74..7820a20a5e 100644
 +              Number.isSafeInteger(stats?.trackers) && stats.trackers >= 0
 +                ? stats.trackers
 +                : null,
-+            cookies:
-+              Number.isSafeInteger(stats?.cookies) && stats.cookies >= 0
-+                ? stats.cookies
-+                : null,
++            allProfiles,
 +          });
 +        }
 +        break;
 +      }
 +
-+      case "UmbralHome:GetShortcuts": {
++      case "UmbralHome:GetShortcuts":
++      case "UmbralHome:UpdateShortcut": {
 +        const tabDetails = this.getTabDetails();
-+        if (
-+          !tabDetails ||
-+          !["about:home", "about:newtab"].includes(tabDetails.url)
-+        ) {
-+          return [];
-+        }
-+        let shortcuts = [];
-+        try {
-+          shortcuts = JSON.parse(
-+            Services.prefs.getStringPref(UMBRAL_SHORTCUTS_PREF, "[]")
-+          );
-+        } catch {}
-+        return normalizeUmbralShortcuts(shortcuts) ?? [];
-+      }
-+
-+      case "UmbralHome:SetShortcuts": {
-+        const tabDetails = this.getTabDetails();
-+        if (
-+          !tabDetails ||
-+          !["about:home", "about:newtab"].includes(tabDetails.url)
-+        ) {
++        if (tabDetails?.actor !== this ||
++            !["about:home", "about:newtab"].includes(tabDetails.url)) {
 +          return null;
 +        }
-+        const shortcuts = normalizeUmbralShortcuts(message.data?.shortcuts);
-+        if (!shortcuts) {
-+          return null;
++        if (message.name === "UmbralHome:GetShortcuts") {
++          return {
++            shortcuts: readUmbralShortcuts() ?? [],
++            revision: gUmbralShortcutsRevision,
++          };
 +        }
-+        Services.prefs.setStringPref(
-+          UMBRAL_SHORTCUTS_PREF,
-+          JSON.stringify(shortcuts)
-+        );
-+        return shortcuts;
++        const result = updateUmbralShortcut(message.data ?? {});
++        if (result && !result.conflict) {
++          for (const { actor, url } of gLoadedTabs.values()) {
++            if (actor === this || !["about:home", "about:newtab"].includes(url)) {
++              continue;
++            }
++            try {
++              actor.sendAsyncMessage("UmbralHome:ShortcutsChanged", result);
++            } catch {
++              // The receiver may have closed during navigation.
++            }
++          }
++        }
++        return result;
 +      }
 +
        case "Load": {
          this.notifyActivityStreamChannel("onNewTabLoad", message);
          this.makeTransientIfDisabledAndInitial();
+@@ -116,21 +336,11 @@ export class AboutNewTabParent extends JSWindowActorParent {
+       }
+
+       case "Unload": {
+-        let tabDetails = this.getTabDetails();
+-        if (!tabDetails) {
+-          // When closing a tab, the embedderElement can already be disconnected, so
+-          // as a backup, look up the tab details by browsing context.
+-          tabDetails = this.getByBrowsingContext(this.browsingContext);
+-        }
+-
++        const tabDetails = this.getTabDetails();
++        this.#detach();
+         if (!tabDetails) {
+           return null;
+         }
+-
+-        tabDetails.browser.removeEventListener("EndSwapDocShells", this);
+-
+-        gLoadedTabs.delete(tabDetails.browser);
+-
+         this.notifyActivityStreamChannel("onNewTabUnload", message, tabDetails);
+         break;
+       }
+@@ -188,16 +398,6 @@ export class AboutNewTabParent extends JSWindowActorParent {
+     channel[name](messageToSend, tabDetails);
+   }
+
+-  getByBrowsingContext(expectedBrowsingContext) {
+-    for (let tabDetails of AboutNewTabParent.loadedTabs.values()) {
+-      if (tabDetails.browsingContext === expectedBrowsingContext) {
+-        return tabDetails;
+-      }
+-    }
+-
+-    return null;
+-  }
+-
+   getChannel() {
+     return lazy.AboutNewTab.activityStream?.store?.getMessageChannel();
+   }

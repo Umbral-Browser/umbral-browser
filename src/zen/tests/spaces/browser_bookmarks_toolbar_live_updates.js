@@ -24,8 +24,21 @@ add_task(async function test_toolbar_tracks_places_changes_live() {
       ["umbral.urlbar.autohide", false],
     ],
   });
+  // Setting the pref alone does not dispatch toolbarvisibilitychange. Use
+  // the browser's visibility command so Places initializes the live view.
+  const personalToolbar = document.getElementById("PersonalToolbar");
+  if (personalToolbar.collapsed) {
+    setToolbarVisibility(personalToolbar, true, undefined, false);
+    registerCleanupFunction(() =>
+      setToolbarVisibility(personalToolbar, false, undefined, false)
+    );
+  }
   const toolbar = document.getElementById("PlacesToolbar");
-  await toolbar?._placesView?.promiseRebuilt();
+  await TestUtils.waitForCondition(
+    () => !!toolbar._placesView,
+    "The bookmarks view is initialized"
+  );
+  await toolbar._placesView.promiseRebuilt();
 
   const bookmark = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.toolbarGuid,
@@ -74,7 +87,7 @@ add_task(async function test_toolbar_tracks_places_changes_live() {
     }),
     gZenWorkspaces._invalidateBookmarkContainers(),
   ]);
-  await toolbar?._placesView?.promiseRebuilt();
+  await toolbar._placesView.promiseRebuilt();
   Assert.equal(
     toolbarItemForGuid(bookmark.guid)?._placesNode.title,
     "Renamed live bookmark",

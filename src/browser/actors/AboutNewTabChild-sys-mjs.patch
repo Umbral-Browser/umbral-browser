@@ -1,11 +1,22 @@
 diff --git a/browser/actors/AboutNewTabChild.sys.mjs b/browser/actors/AboutNewTabChild.sys.mjs
-index 88149c9a74..d60dfbc83c 100644
+index 88149c9a74..14add3a08f 100644
 --- a/browser/actors/AboutNewTabChild.sys.mjs
 +++ b/browser/actors/AboutNewTabChild.sys.mjs
-@@ -37,6 +37,309 @@ XPCOMUtils.defineLazyPreferenceGetter(
+@@ -37,6 +37,319 @@ XPCOMUtils.defineLazyPreferenceGetter(
  let gNextPortID = 0;
- 
+
  export class AboutNewTabChild extends RemotePageChild {
++  actorCreated() {
++    super.actorCreated();
++    // L10nRegistry changes have no window subject. JSWindowActor's global
++    // observer router cannot associate them with an individual Home page.
++    Services.obs.addObserver(this.#onL10nSourcesChanged, "intl:l10n-sources-changed");
++  }
++
++  didDestroy() {
++    Services.obs.removeObserver(this.#onL10nSourcesChanged, "intl:l10n-sources-changed");
++  }
++
 +  initializeUmbralShortcuts() {
 +    if (this._umbralShortcutsInitialized) return;
 +    const document = this.document;
@@ -33,7 +44,7 @@ index 88149c9a74..d60dfbc83c 100644
 +    };
 +    const openDialog = (index = -1) => {
 +      closeMenus();
-+      this._umbralShortcutEditIndex = index;
++      this._umbralShortcutEditTarget = this._umbralShortcuts[index] ?? null;
 +      document.l10n.setAttributes(
 +        document.getElementById("umbral-shortcut-dialog-title"),
 +        index >= 0 ? "umbral-home-shortcut-edit" : "umbral-home-shortcut-add"
@@ -48,17 +59,15 @@ index 88149c9a74..d60dfbc83c 100644
 +      dialog.showModal();
 +      nameInput.focus();
 +    };
-+    const save = async shortcuts => {
++    const save = async (action, target, entry) => {
 +      try {
-+        const saved = await this.sendQuery("UmbralHome:SetShortcuts", {
-+          shortcuts,
++        const result = await this.sendQuery("UmbralHome:UpdateShortcut", {
++          action, target, entry,
 +        });
-+        if (!Array.isArray(saved)) return false;
-+        this._umbralShortcuts = saved;
-+        this.renderUmbralShortcuts();
-+        return true;
++        if (result) this.applyUmbralShortcuts(result);
++        return result;
 +      } catch {
-+        return false;
++        return null;
 +      }
 +    };
 +    addButton.addEventListener("click", () => openDialog());
@@ -109,21 +118,10 @@ index 88149c9a74..d60dfbc83c 100644
 +        openDialog(index);
 +        return;
 +      }
-+      const shortcuts = [...this._umbralShortcuts];
-+      let target = index;
-+      if (action === "delete") {
-+        shortcuts.splice(index, 1);
-+        target = Math.min(index, shortcuts.length - 1);
-+      } else {
-+        target += action === "move-up" ? -1 : 1;
-+        if (target < 0 || target >= shortcuts.length) return;
-+        [shortcuts[index], shortcuts[target]] = [
-+          shortcuts[target],
-+          shortcuts[index],
-+        ];
-+      }
-+      if (await save(shortcuts)) {
-+        (list.querySelector(`[data-index="${target}"] a`) ?? addButton).focus();
++      const result = await save(action, this._umbralShortcuts[index]);
++      if (result) {
++        const focusIndex = result.conflict ? index : result.index;
++        (list.querySelector(`[data-index="${focusIndex}"] a`) ?? addButton).focus();
 +      }
 +    });
 +    form.addEventListener("submit", async event => {
@@ -163,22 +161,19 @@ index 88149c9a74..d60dfbc83c 100644
 +        invalid.focus();
 +        return;
 +      }
-+      const shortcuts = [...this._umbralShortcuts];
-+      const index =
-+        this._umbralShortcutEditIndex >= 0
-+          ? this._umbralShortcutEditIndex
-+          : shortcuts.length;
-+      if (index >= 12) return;
-+      shortcuts[index] = { name: nameInput.value.trim(), url: url.href };
++      const target = this._umbralShortcutEditTarget;
++      const entry = { name: nameInput.value.trim(), url: url.href };
 +      this._umbralShortcutSaving = true;
 +      const submit = form.querySelector('[type="submit"]');
 +      submit.disabled = true;
 +      try {
-+        if (await save(shortcuts)) {
++        const result = await save(target ? "edit" : "add", target, entry);
++        if (result && !result.conflict) {
 +          dialog.close();
-+          list.querySelector(`[data-index="${index}"] a`)?.focus();
++          list.querySelector(`[data-index="${result.index}"] a`)?.focus();
 +        } else {
-+          document.l10n.setAttributes(error, "umbral-home-shortcut-save-error");
++          document.l10n.setAttributes(error, result?.conflict
++            ? "umbral-home-shortcut-conflict" : "umbral-home-shortcut-save-error");
 +        }
 +      } finally {
 +        this._umbralShortcutSaving = false;
@@ -186,13 +181,18 @@ index 88149c9a74..d60dfbc83c 100644
 +      }
 +    });
 +    this.sendQuery("UmbralHome:GetShortcuts")
-+      .then(shortcuts => {
-+        if (Array.isArray(shortcuts)) {
-+          this._umbralShortcuts = shortcuts;
-+          this.renderUmbralShortcuts();
-+        }
-+      })
++      .then(result => this.applyUmbralShortcuts(result))
 +      .catch(() => {});
++  }
++
++  applyUmbralShortcuts(result) {
++    if (!this._umbralShortcutsInitialized || !Array.isArray(result?.shortcuts) ||
++        result.revision < (this._umbralShortcutsRevision ?? 0)) {
++      return;
++    }
++    this._umbralShortcutsRevision = result.revision;
++    this._umbralShortcuts = result.shortcuts;
++    this.renderUmbralShortcuts();
 +  }
 +
 +  renderUmbralShortcuts() {
@@ -255,19 +255,27 @@ index 88149c9a74..d60dfbc83c 100644
 +  }
 +
 +  receiveMessage(message) {
++    if (message.name === "UmbralHome:ShortcutsChanged") {
++      this.applyUmbralShortcuts(message.data);
++      return;
++    }
 +    if (message.name === "UmbralHome:PrivacyData") {
-+      const { status, label, trackers, cookies } = message.data ?? {};
++      this._umbralHomeRequestPending = false;
++      const { status, label, trackers, allProfiles } = message.data ?? {};
 +      if (
 +        !["active", "disabled", "unavailable"].includes(status) ||
 +        typeof label !== "string" ||
 +        label.length > 64 ||
-+        ![trackers, cookies].every(
-+          count => count === null || (Number.isSafeInteger(count) && count >= 0)
-+        )
++        typeof allProfiles !== "boolean" ||
++        !(trackers === null || (Number.isSafeInteger(trackers) && trackers >= 0))
 +      ) {
 +        return;
 +      }
-+      this._umbralHomeRequestPending = false;
++      const tooltip = this.document?.getElementById("umbral-home-trackers-tooltip");
++      if (tooltip) {
++        this.document.l10n.setAttributes(tooltip, allProfiles
++          ? "umbral-home-tracker-tooltip" : "umbral-home-tracker-current");
++      }
 +      const statusElement = this.document?.getElementById(
 +        "umbral-home-ublock-status"
 +      );
@@ -275,22 +283,19 @@ index 88149c9a74..d60dfbc83c 100644
 +        statusElement.textContent = label;
 +        statusElement.removeAttribute("data-l10n-id");
 +      }
-+      for (const [id, count] of [
-+        ["umbral-home-trackers-count", trackers],
-+        ["umbral-home-cookies-count", cookies],
-+      ]) {
-+        const element = this.document?.getElementById(id);
-+        if (!element) {
-+          continue;
-+        }
-+        if (count === null) {
++      const element = this.document?.getElementById("umbral-home-trackers-count");
++      if (element) {
++        if (trackers === null) {
 +          this.document.l10n.setAttributes(element, "umbral-home-no-data");
 +        } else {
 +          element.textContent = new Intl.NumberFormat(
 +            this.document.documentElement.lang || undefined
-+          ).format(count);
++          ).format(trackers);
 +          element.removeAttribute("data-l10n-id");
 +        }
++      }
++      if (this._umbralHomeNeedsRefresh && this.document?.visibilityState === "visible") {
++        this.requestUmbralPrivacyData(true);
 +      }
 +      return;
 +    }
@@ -298,12 +303,17 @@ index 88149c9a74..d60dfbc83c 100644
 +  }
 +
 +  requestUmbralPrivacyData(force = false) {
++    if (this.document?.visibilityState !== "visible") {
++      this._umbralHomeNeedsRefresh = true;
++      return;
++    }
 +    if (
 +      this._umbralHomeRequestPending ||
 +      (!force && Date.now() - (this._umbralHomeLastRequest ?? 0) < 1000)
 +    ) {
 +      return;
 +    }
++    this._umbralHomeNeedsRefresh = false;
 +    this._umbralHomeRequestPending = true;
 +    this._umbralHomeLastRequest = Date.now();
 +    this.sendAsyncMessage("UmbralHome:GetUboStatus");
@@ -312,7 +322,7 @@ index 88149c9a74..d60dfbc83c 100644
    async handleEvent(event) {
      if (event.type == "DOMDocElementInserted") {
        let portID = Services.appinfo.processID + ":" + ++gNextPortID;
-@@ -53,6 +356,12 @@ export class AboutNewTabChild extends RemotePageChild {
+@@ -53,6 +366,12 @@ export class AboutNewTabChild extends RemotePageChild {
      } else if (event.type == "load") {
        this.sendAsyncMessage("Load");
      } else if (event.type == "DOMContentLoaded") {
@@ -325,7 +335,7 @@ index 88149c9a74..d60dfbc83c 100644
        if (!this.contentWindow.document.body.firstElementChild) {
          return; // about:newtab is a blank page
        }
-@@ -132,6 +441,19 @@ export class AboutNewTabChild extends RemotePageChild {
+@@ -132,6 +451,20 @@ export class AboutNewTabChild extends RemotePageChild {
          // destroyed
        }
      } else if (event.type == "pageshow" || event.type == "visibilitychange") {
@@ -335,13 +345,33 @@ index 88149c9a74..d60dfbc83c 100644
 +      if (isUmbralHome && this.document.visibilityState !== "visible") {
 +        this._umbralHomeNeedsRefresh = true;
 +      }
++      if (isUmbralHome && event.type === "pageshow" && event.persisted) {
++        // The parent drops in-flight replies after navigating away.
++        this._umbralHomeRequestPending = false;
++        this._umbralHomeNeedsRefresh = true;
++      }
 +      if (isUmbralHome && this.document.visibilityState === "visible") {
-+        this.requestUmbralPrivacyData(
-+          this._umbralHomeNeedsRefresh ||
-+            (event.type === "pageshow" && event.persisted)
-+        );
-+        this._umbralHomeNeedsRefresh = false;
++        this.requestUmbralPrivacyData(this._umbralHomeNeedsRefresh);
 +      }
        if (this.document.visibilityState != "visible") {
          this.contentWindow.windowUtils.imageAnimationMode =
            Ci.imgIContainer.kDontAnimMode;
+@@ -159,10 +492,7 @@ export class AboutNewTabChild extends RemotePageChild {
+     }
+   }
+
+-  observe(subject, topic) {
+-    if (topic !== "intl:l10n-sources-changed") {
+-      return;
+-    }
++  #onL10nSourcesChanged = () => {
+     // Bug 2046945 - this is a bit of a targeted, low-risk kludge fix which lets
+     // us notice when L10nRegistry sources have changed, and perform a
+     // retranslation of newtab when that occurs. This lets us avoid issues where
+@@ -173,5 +503,5 @@ export class AboutNewTabChild extends RemotePageChild {
+       return;
+     }
+     doc.l10n.translateRoots();
+-  }
++  };
+ }

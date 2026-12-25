@@ -1,11 +1,25 @@
 diff --git a/modules/libpref/init/StaticPrefList.yaml b/modules/libpref/init/StaticPrefList.yaml
-index b96e9d02beda72c92c295a2799c851b94945ada6..db79081c6d1bbdf78a38a6cc13494476827bf0d1 100644
+index 8a27d6eecba3c5872fa36eb6034e0c2ff782a12a..547bab7348b20cc9cc2e07023da7fe09e91cb037 100644
 --- a/modules/libpref/init/StaticPrefList.yaml
 +++ b/modules/libpref/init/StaticPrefList.yaml
-@@ -20580,6 +20580,7 @@
+@@ -2560,6 +2560,13 @@
+   mirror: always
+   rust: true
+
++# The uploader also checks this for reports queued by a previous build.
++- name: datareporting.usage.uploadEnabled
++  type: RelaxedAtomicBool
++  value: false
++  mirror: always
++  rust: true
++
+ #---------------------------------------------------------------------------
+ # Prefs starting with "device."
+ #---------------------------------------------------------------------------
+@@ -22114,6 +22121,7 @@
    mirror: always
  #endif
- 
+
 +#include zen-static-prefs.inc
  #---------------------------------------------------------------------------
  # Prefs starting with "zoom."

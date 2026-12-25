@@ -39,7 +39,19 @@ add_task(
         "The inactive tab is still stored in the window"
       );
 
-      await BrowserTestUtils.closeWindow(win);
+      const { sinon } = ChromeUtils.importESModule(
+        "resource://testing-common/Sinon.sys.mjs"
+      );
+      const assignments = sinon.spy(tracker, "setId");
+      try {
+        await BrowserTestUtils.closeWindow(win);
+        Assert.ok(
+          !assignments.threw(),
+          "Late load notifications do not assign an ID to a closed tab"
+        );
+      } finally {
+        assignments.restore();
+      }
       Assert.equal(
         tracker.getTab(id, null),
         null,
@@ -61,3 +73,82 @@ add_task(
     }
   }
 );
+
+add_task(async function test_restore_tab_in_inactive_workspace() {
+  const { SessionStore } = ChromeUtils.importESModule(
+    "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs"
+  );
+  await SpecialPowers.pushPrefEnv({
+    set: [["zen.window-sync.enabled", false]],
+  });
+  let win;
+  let other;
+  try {
+    win = await BrowserTestUtils.openNewBrowserWindow();
+    const spaces = win.gZenWorkspaces;
+    await spaces.promiseInitialized;
+    const original = spaces.getActiveWorkspaceFromCache();
+    const tabs = win.gBrowser;
+    for (let i = 0; i < 4; i++) {
+      BrowserTestUtils.addTab(tabs, "https://example.com/" + i, {
+        createLazyBrowser: true,
+        skipAnimation: true,
+      });
+    }
+    const target = tabs.tabs.at(-1);
+    const originalIndex = target.index;
+    const state = JSON.parse(SessionStore.getTabState(target));
+    const updatedURL = "https://example.com/updated";
+    state.entries = [{ url: updatedURL, title: "Updated" }];
+    state.index = 1;
+
+    other = await spaces.createAndSaveWorkspace("Refresh test");
+    const active = await BrowserTestUtils.openNewForegroundTab(
+      tabs,
+      "https://example.com/visible"
+    );
+    const activeURL = active.linkedBrowser.currentURI.spec;
+    Assert.ok(
+      !tabs.tabs.includes(target) && spaces.allStoredTabs.includes(target),
+      "The tab being refreshed belongs to another workspace"
+    );
+    Assert.greater(
+      originalIndex,
+      tabs.tabs.length,
+      "The old index is out of range"
+    );
+
+    SessionStore.setTabState(target, state);
+    Assert.equal(
+      tabs.selectedTab,
+      active,
+      "Refreshing keeps the current tab selected"
+    );
+    Assert.equal(active.linkedBrowser.currentURI.spec, activeURL);
+    await spaces.changeWorkspace(original);
+    Assert.ok(
+      tabs.tabs.includes(target),
+      "The original workspace still owns its tab"
+    );
+    tabs.selectedTab = target;
+    await TestUtils.waitForCondition(
+      () =>
+        tabs.selectedTab === target &&
+        target.linkedPanel &&
+        target.linkedBrowser.currentURI.spec === updatedURL,
+      "The inactive tab restores its updated navigation"
+    );
+    Assert.equal(active.linkedBrowser.currentURI.spec, activeURL);
+  } finally {
+    if (win && !win.closed) {
+      await BrowserTestUtils.closeWindow(win);
+    }
+    if (
+      other &&
+      gZenWorkspaces.getWorkspaces().some(s => s.uuid === other.uuid)
+    ) {
+      await gZenWorkspaces.removeWorkspace(other.uuid);
+    }
+    await SpecialPowers.popPrefEnv();
+  }
+});

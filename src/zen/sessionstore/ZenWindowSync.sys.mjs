@@ -1290,6 +1290,16 @@ class nsZenWindowSync {
     return lazy.TabStateFlusher.flush(aTab.linkedBrowser);
   }
 
+  #canUpdatePin(tab) {
+    return (
+      tab?.isConnected &&
+      !tab.closing &&
+      tab.pinned &&
+      tab.linkedBrowser &&
+      !tab.documentGlobal?.closed
+    );
+  }
+
   /* Mark: Public API */
 
   /**
@@ -1300,6 +1310,10 @@ class nsZenWindowSync {
    */
   setPinnedTabState(aTab) {
     return this.#maybeFlushTabState(aTab).finally(() => {
+      // Closing or unpinning a tab can finish before its flush.
+      if (!this.#canUpdatePin(aTab)) {
+        return;
+      }
       this.log(`Setting pinned initial state for tab ${aTab.id}`);
       let { entries, index } = this.#getTabEntriesFromCache(aTab);
       let image =
@@ -1425,14 +1439,18 @@ class nsZenWindowSync {
    * @param {object} aTab - The tab to update the image for.
    */
   #maybeEditAllTabsEntryImage(aTab) {
-    if (!aTab?._zenPinnedInitialState || aTab._zenPinnedInitialState.image) {
+    if (
+      !this.#canUpdatePin(aTab) ||
+      !aTab._zenPinnedInitialState ||
+      aTab._zenPinnedInitialState.image
+    ) {
       return;
     }
     let image =
       aTab.getAttribute("image") || aTab.documentGlobal.gBrowser.getIcon(aTab);
     this.#runOnAllWindows(null, win => {
       const targetTab = this.getItemFromWindow(win, aTab.id);
-      if (targetTab) {
+      if (targetTab?._zenPinnedInitialState) {
         targetTab._zenPinnedInitialState.image = image;
       }
     });

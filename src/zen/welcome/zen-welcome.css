@@ -5,8 +5,8 @@
  */
 
 :root[zen-welcome-stage] {
-  min-width: 760px;
-  min-height: 500px;
+  min-width: var(--umbral-welcome-min-width);
+  min-height: var(--umbral-welcome-min-height);
 }
 
 #zen-welcome {
@@ -22,6 +22,7 @@
   --umbral-red: #d52d57;
   --umbral-line: light-dark(rgb(35 35 40 / 16%), rgb(255 255 255 / 14%));
   --umbral-tile: light-dark(#fafafa, #222326);
+  --umbral-welcome-focus-shadow: inset 0 -3px var(--umbral-red);
   --umbral-shadow: 0 24px 80px rgb(0 0 0 / 24%);
 
   position: relative;
@@ -54,55 +55,55 @@
 
 #zen-welcome-start {
   display: flex;
-  width: min(680px, calc(100% - 48px));
+  width: var(--umbral-welcome-intro-width);
   flex-direction: column;
   align-items: center;
-  gap: 1.15rem;
+  gap: var(--umbral-welcome-space-1-15rem);
   text-align: center;
   -moz-window-dragging: no-drag;
 }
 
 .umbral-welcome-logo {
-  width: clamp(148px, 23vw, 208px);
+  width: var(--umbral-welcome-logo-size);
   height: auto;
-  margin-block-end: 0.4rem;
+  margin-block-end: var(--umbral-welcome-space-0-4rem);
 }
 
 #zen-welcome-title {
   margin: 0;
   color: var(--umbral-ink);
-  font-size: clamp(2.1rem, 4vw, 3.3rem);
-  font-weight: 680;
+  font-size: var(--umbral-welcome-title-font-size);
+  font-weight: var(--umbral-welcome-title-weight);
   letter-spacing: -0.04em;
   line-height: 1.08;
 }
 
 #zen-welcome-intro {
-  max-width: 38rem;
+  max-width: var(--umbral-welcome-intro-measure);
   margin: 0;
   color: var(--umbral-muted);
-  font-size: 1.1rem;
+  font-size: var(--umbral-welcome-intro-font-size);
   line-height: 1.65;
 }
 
 .zen-welcome-primary,
 .zen-big-accent-button {
-  min-height: 44px;
-  padding: 0.7rem 1.25rem;
+  min-height: var(--zen-size-44);
+  padding: var(--umbral-welcome-space-0-7rem) var(--umbral-welcome-space-1-25rem);
   appearance: none;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--zen-border-radius-12);
   background: var(--umbral-solid-accent);
   color: white;
   font: inherit;
-  font-weight: 650;
+  font-weight: var(--umbral-heading-weight);
   cursor: pointer;
   transition: filter 140ms ease, transform 140ms ease;
 }
 
 .zen-welcome-primary {
-  min-width: 168px;
-  margin-block-start: 0.7rem;
+  min-width: var(--umbral-welcome-primary-width);
+  margin-block-start: var(--umbral-welcome-space-0-7rem);
   opacity: 0;
 }
 
@@ -119,13 +120,13 @@
 
 #zen-welcome-pages {
   display: none;
-  width: min(1080px, calc(100% - 56px));
-  height: min(700px, calc(100% - 56px));
-  min-height: 440px;
+  width: var(--umbral-welcome-width);
+  height: var(--umbral-welcome-height);
+  min-height: var(--umbral-welcome-panel-min-height);
   grid-template-columns: minmax(205px, 25%) minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--umbral-line);
-  border-radius: 24px;
+  border-radius: var(--zen-border-radius-24);
   background: var(--umbral-panel);
   box-shadow: var(--umbral-shadow);
   opacity: 0;
@@ -136,20 +137,20 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  padding: 2.2rem 1.55rem 1.6rem;
+  padding: var(--umbral-welcome-rail-padding);
   border-inline-end: 1px solid var(--umbral-line);
   background: var(--umbral-rail);
 }
 
 .umbral-welcome-rail-logo {
-  width: 126px;
+  width: var(--umbral-welcome-rail-logo-size);
   height: auto;
-  margin-block-end: 2.8rem;
+  margin-block-end: var(--umbral-welcome-space-2-8rem);
 }
 
 #zen-welcome-stepper {
   display: grid;
-  gap: 1.05rem;
+  gap: var(--umbral-welcome-space-1-05rem);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -159,25 +160,25 @@
 #zen-welcome-stepper li {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: var(--umbral-welcome-space-0-8rem);
   color: var(--umbral-muted);
-  font-size: 0.95rem;
-  font-weight: 570;
+  font-size: var(--umbral-welcome-step-font-size);
+  font-weight: var(--umbral-welcome-step-weight);
   counter-increment: welcome-step;
 }
 
 #zen-welcome-stepper li::before {
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: var(--zen-size-30);
+  height: var(--zen-size-30);
   flex: none;
   place-items: center;
   border: 1px solid var(--umbral-line);
-  border-radius: 50%;
+  border-radius: var(--zen-border-radius-round);
   background: var(--umbral-panel);
   color: var(--umbral-muted);
   content: counter(welcome-step);
-  font-size: 0.8rem;
+  font-size: var(--umbral-welcome-index-font-size);
   font-variant-numeric: tabular-nums;
 }
 
@@ -189,7 +190,7 @@
   border-color: transparent;
   background: var(--umbral-solid-accent);
   color: white;
-  box-shadow: 0 0 0 4px light-dark(rgb(84 36 119 / 9%), rgb(237 113 139 / 16%));
+  box-shadow: var(--umbral-welcome-step-shadow);
 }
 
 #zen-welcome-stepper li[data-complete]::before {
@@ -199,9 +200,9 @@
 
 #zen-welcome-rail-note {
   margin: auto 0 0;
-  padding-block-start: 2rem;
+  padding-block-start: var(--umbral-welcome-space-2rem);
   color: var(--umbral-muted);
-  font-size: 0.82rem;
+  font-size: var(--umbral-welcome-note-font-size);
   line-height: 1.55;
 }
 
@@ -210,37 +211,37 @@
   min-width: 0;
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  padding: 2.1rem clamp(1.5rem, 4vw, 3.3rem) 1.7rem;
+  padding: var(--umbral-welcome-main-padding);
 }
 
 #zen-welcome-page-heading {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  gap: 1rem;
-  min-height: 115px;
+  gap: var(--umbral-welcome-space-1rem);
+  min-height: var(--umbral-welcome-heading-height);
 }
 
 #zen-welcome-back {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  min-height: 38px;
-  padding: 0.35rem 0.65rem;
+  gap: var(--umbral-welcome-space-0-45rem);
+  min-height: var(--zen-size-38);
+  padding: var(--umbral-welcome-space-0-35rem) var(--umbral-control-gap);
   appearance: none;
   border: 1px solid var(--umbral-line);
-  border-radius: 10px;
+  border-radius: var(--zen-border-radius-10);
   background: transparent;
   color: var(--umbral-ink);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--umbral-detail-font-size);
   cursor: pointer;
 }
 
 #zen-welcome-back::before {
   content: "←";
   color: var(--umbral-accent);
-  font-size: 1.1rem;
+  font-size: var(--umbral-welcome-intro-font-size);
 }
 
 #zen-welcome-back[disabled] {
@@ -249,7 +250,7 @@
 
 .zen-welcome-text {
   min-width: 0;
-  padding-block-start: 0.15rem;
+  padding-block-start: var(--umbral-welcome-space-0-15rem);
 }
 
 .zen-welcome-text > * {
@@ -257,25 +258,25 @@
 }
 
 .zen-welcome-text h1 {
-  margin: 0 0 0.55rem;
+  margin: 0 0 var(--umbral-welcome-space-0-55rem);
   color: var(--umbral-ink);
-  font-size: clamp(1.65rem, 2.6vw, 2.2rem);
-  font-weight: 670;
+  font-size: var(--umbral-welcome-page-title-font-size);
+  font-weight: var(--umbral-welcome-page-weight);
   letter-spacing: -0.035em;
   line-height: 1.15;
 }
 
 .zen-welcome-text p {
-  max-width: 46rem;
+  max-width: var(--umbral-welcome-description-measure);
   margin: 0;
   color: var(--umbral-muted);
-  font-size: 0.98rem;
+  font-size: var(--umbral-welcome-description-font-size);
   line-height: 1.55;
 }
 
 #zen-welcome-page-title h1:focus-visible {
   outline: 0;
-  box-shadow: inset 0 -3px var(--umbral-red);
+  box-shadow: var(--umbral-welcome-focus-shadow);
 }
 
 #zen-welcome-page-content {
@@ -291,7 +292,7 @@
   min-height: 100%;
   flex-direction: column;
   justify-content: center;
-  gap: 0.9rem;
+  gap: var(--umbral-welcome-space-0-9rem);
   opacity: 0;
 }
 
@@ -302,20 +303,20 @@
 .zen-welcome-search-engines {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  gap: 0.7rem;
-  padding-block: 0.15rem 1rem;
+  gap: var(--umbral-welcome-space-0-7rem);
+  padding-block: var(--umbral-welcome-space-0-15rem) var(--umbral-welcome-space-1rem);
 }
 
 .zen-welcome-option {
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 64px;
+  min-height: var(--zen-size-64);
   align-items: center;
-  gap: 0.8rem;
-  padding: 0.65rem 0.75rem;
+  gap: var(--umbral-welcome-space-0-8rem);
+  padding: var(--umbral-control-gap) var(--umbral-form-gap);
   border: 1px solid var(--umbral-line);
-  border-radius: 13px;
+  border-radius: var(--zen-border-radius-13);
   background: var(--umbral-tile);
   color: var(--umbral-ink);
   cursor: pointer;
@@ -338,11 +339,11 @@
 .zen-welcome-option-radio {
   position: relative;
   display: block;
-  width: 18px;
-  height: 18px;
+  width: var(--zen-size-18);
+  height: var(--zen-size-18);
   flex: none;
   border: 1px solid var(--umbral-muted);
-  border-radius: 50%;
+  border-radius: var(--zen-border-radius-round);
 }
 
 .zen-welcome-option input:checked ~ .zen-welcome-option-radio {
@@ -351,8 +352,8 @@
 
 .zen-welcome-option input:checked ~ .zen-welcome-option-radio::after {
   position: absolute;
-  inset: 4px;
-  border-radius: 50%;
+  inset: var(--zen-space-4);
+  border-radius: var(--zen-border-radius-round);
   background: var(--umbral-accent);
   content: "";
 }
@@ -369,28 +370,28 @@
 .zen-welcome-option-label {
   min-width: 0;
   flex: 1;
-  font-size: 0.95rem;
-  font-weight: 620;
+  font-size: var(--umbral-welcome-step-font-size);
+  font-weight: var(--umbral-welcome-choice-weight);
   line-height: 1.35;
 }
 
 .engine-icon-wrapper {
   position: relative;
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: var(--zen-size-38);
+  height: var(--zen-size-38);
   flex: none;
   place-items: center;
   overflow: hidden;
-  border-radius: 10px;
-  background: light-dark(#e6e6e8, #303135);
+  border-radius: var(--zen-border-radius-10);
+  background: var(--umbral-welcome-engine-surface);
 }
 
 .engine-icon-fallback {
   position: absolute;
   color: var(--umbral-accent);
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: var(--umbral-welcome-engine-font-size);
+  font-weight: var(--umbral-welcome-engine-weight);
 }
 
 .engine-icon-backdrop {
@@ -399,14 +400,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.14;
+  opacity: var(--umbral-welcome-engine-opacity);
 }
 
 .engine-icon {
   position: relative;
-  width: 23px;
-  height: 23px;
-  border-radius: 6px;
+  width: var(--zen-size-23);
+  height: var(--zen-size-23);
+  border-radius: var(--zen-border-radius-6);
 }
 
 .engine-icon-wrapper[data-icon-loaded] .engine-icon-fallback {
@@ -421,61 +422,61 @@
 .zen-welcome-searxng {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.65rem 0.85rem;
+  gap: var(--umbral-control-gap) var(--umbral-welcome-space-0-85rem);
   align-items: center;
-  padding: 1rem;
+  padding: var(--umbral-welcome-space-1rem);
   border: 1px solid var(--umbral-line);
-  border-radius: 15px;
-  background: light-dark(#f0f0f1, #202124);
+  border-radius: var(--zen-border-radius-15);
+  background: var(--umbral-welcome-search-surface);
 }
 
 .zen-welcome-searxng p:first-child {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--umbral-muted);
-  font-size: 0.88rem;
+  font-size: var(--umbral-welcome-search-font-size);
   line-height: 1.45;
 }
 
 .zen-welcome-searxng label {
   grid-column: 1 / -1;
-  margin-block-start: 0.2rem;
+  margin-block-start: var(--umbral-welcome-space-0-2rem);
   color: var(--umbral-ink);
-  font-size: 0.88rem;
-  font-weight: 620;
+  font-size: var(--umbral-welcome-search-font-size);
+  font-weight: var(--umbral-welcome-choice-weight);
 }
 
 .zen-welcome-searxng input {
   min-width: 0;
-  min-height: 40px;
-  padding: 0.55rem 0.7rem;
+  min-height: var(--zen-size-40);
+  padding: var(--umbral-welcome-space-0-55rem) var(--umbral-welcome-space-0-7rem);
   border: 1px solid var(--umbral-line);
-  border-radius: 9px;
+  border-radius: var(--zen-border-radius-9);
   background: var(--umbral-panel);
   color: var(--umbral-ink);
   font: inherit;
 }
 
 .zen-welcome-searxng button {
-  min-height: 40px;
-  padding: 0.5rem 0.8rem;
+  min-height: var(--zen-size-40);
+  padding: var(--umbral-option-gap) var(--umbral-welcome-space-0-8rem);
   appearance: none;
   border: 1px solid var(--umbral-accent);
-  border-radius: 9px;
+  border-radius: var(--zen-border-radius-9);
   background: transparent;
   color: var(--umbral-accent);
   font: inherit;
-  font-size: 0.88rem;
-  font-weight: 620;
+  font-size: var(--umbral-welcome-search-font-size);
+  font-weight: var(--umbral-welcome-choice-weight);
   cursor: pointer;
 }
 
 .zen-welcome-searxng button:hover {
-  background: light-dark(#e8e8ea, #303135);
+  background: var(--umbral-welcome-search-hover);
 }
 
 .zen-welcome-searxng button:disabled {
-  opacity: 0.6;
+  opacity: var(--zen-opacity-60);
   cursor: progress;
 }
 
@@ -484,41 +485,41 @@
   min-height: 1.35em;
   margin: 0;
   color: var(--umbral-muted);
-  font-size: 0.84rem;
+  font-size: var(--umbral-welcome-status-font-size);
   overflow-wrap: anywhere;
 }
 
 .zen-welcome-page[page="theme"] {
   flex-direction: row;
   align-items: stretch;
-  gap: 0.8rem;
+  gap: var(--umbral-welcome-space-0-8rem);
 }
 
 .zen-welcome-page[page="theme"] .zen-welcome-option {
-  min-height: 168px;
+  min-height: var(--umbral-welcome-primary-width);
   flex: 1;
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-end;
-  gap: 0.85rem;
-  padding: 0.8rem;
+  gap: var(--umbral-welcome-space-0-85rem);
+  padding: var(--umbral-welcome-space-0-8rem);
 }
 
 .zen-welcome-page[page="theme"] .zen-welcome-option-radio {
   position: absolute;
-  inset-block-start: 0.85rem;
-  inset-inline-end: 0.85rem;
+  inset-block-start: var(--umbral-welcome-space-0-85rem);
+  inset-inline-end: var(--umbral-welcome-space-0-85rem);
 }
 
 .zen-welcome-theme-preview {
   position: relative;
   display: block;
   width: 100%;
-  height: 92px;
+  height: var(--umbral-welcome-preview-height);
   overflow: hidden;
   border: 1px solid var(--umbral-line);
-  border-radius: 9px;
-  background: #f1f1f2;
+  border-radius: var(--zen-border-radius-9);
+  background: var(--umbral-welcome-preview-light);
 }
 
 .zen-welcome-theme-preview::before,
@@ -528,28 +529,28 @@
 }
 
 .zen-welcome-theme-preview::before {
-  inset: 13px 10px 11px;
-  border-radius: 5px;
+  inset: var(--zen-space-13) var(--zen-space-10) var(--zen-space-11);
+  border-radius: var(--zen-border-radius-5);
   background: linear-gradient(90deg, #dedee1 0 24%, #ffffff 24% 100%);
-  box-shadow: inset 0 0 0 1px rgb(35 35 40 / 13%);
+  box-shadow: var(--umbral-welcome-preview-light-shadow);
 }
 
 .zen-welcome-theme-preview::after {
-  inset-block-start: 25px;
+  inset-block-start: var(--zen-space-25);
   inset-inline-start: 37%;
   width: 45%;
-  height: 4px;
-  border-radius: 4px;
+  height: var(--zen-size-4);
+  border-radius: var(--zen-border-radius-4);
   background: linear-gradient(90deg, var(--umbral-violet), var(--umbral-red));
 }
 
 .zen-welcome-theme-preview[data-appearance="dark"] {
-  background: #111214;
+  background: var(--umbral-welcome-preview-dark);
 }
 
 .zen-welcome-theme-preview[data-appearance="dark"]::before {
   background: linear-gradient(90deg, #303135 0 24%, #1b1c1f 24% 100%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+  box-shadow: var(--umbral-welcome-preview-dark-shadow);
 }
 
 .zen-welcome-theme-preview[data-appearance="system"] {
@@ -558,33 +559,33 @@
 
 .zen-welcome-theme-preview[data-appearance="system"]::before {
   background: linear-gradient(90deg, #dedee1 0 12%, #ffffff 12% 50%, #303135 50% 62%, #1b1c1f 62% 100%);
-  box-shadow: inset 0 0 0 1px rgb(70 70 76 / 25%);
+  box-shadow: var(--umbral-welcome-preview-system-shadow);
 }
 
 .zen-welcome-summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
+  gap: var(--umbral-welcome-space-0-9rem);
 }
 
 .zen-welcome-summary article {
-  padding: 1.05rem;
+  padding: var(--umbral-welcome-space-1-05rem);
   border: 1px solid var(--umbral-line);
-  border-radius: 14px;
+  border-radius: var(--zen-border-radius-14);
   background: var(--umbral-tile);
 }
 
 .zen-welcome-summary h2 {
-  margin: 0 0 0.45rem;
+  margin: 0 0 var(--umbral-welcome-space-0-45rem);
   color: var(--umbral-ink);
-  font-size: 1rem;
-  font-weight: 660;
+  font-size: var(--umbral-control-font-size);
+  font-weight: var(--umbral-welcome-summary-weight);
 }
 
 .zen-welcome-summary p {
   margin: 0;
   color: var(--umbral-muted);
-  font-size: 0.9rem;
+  font-size: var(--umbral-detail-font-size);
   line-height: 1.5;
 }
 
@@ -592,21 +593,23 @@
   min-height: 1.5em;
   margin: 0;
   color: var(--umbral-muted);
-  font-size: 0.9rem;
+  font-size: var(--umbral-detail-font-size);
   line-height: 1.5;
 }
 
 #zen-welcome-page-buttons {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--umbral-control-gap);
   justify-content: flex-end;
-  padding-block-start: 1rem;
+  padding-block-start: var(--umbral-welcome-space-1rem);
 }
 
 .zen-welcome-support {
   margin-inline-end: auto;
-  padding: 0.5rem 0.75rem;
+  padding: var(--umbral-option-gap) var(--umbral-form-gap);
   border: 1px solid var(--umbral-line);
-  border-radius: 10px;
+  border-radius: var(--zen-border-radius-10);
   background: transparent;
   color: var(--umbral-ink);
   font: inherit;
@@ -638,46 +641,46 @@
 
 @media (max-width: 820px) {
   :root[zen-welcome-stage] {
-    min-width: 680px;
-    min-height: 480px;
+    min-width: var(--umbral-welcome-compact-min-width);
+    min-height: var(--umbral-welcome-compact-min-height);
   }
 
   #zen-welcome-pages {
-    width: calc(100% - 32px);
-    height: calc(100% - 32px);
+    width: var(--umbral-welcome-compact-size);
+    height: var(--umbral-welcome-compact-size);
     grid-template-columns: 185px minmax(0, 1fr);
-    border-radius: 18px;
+    border-radius: var(--zen-border-radius-18);
   }
 
   #zen-welcome-rail {
-    padding-inline: 1.1rem;
+    padding-inline: var(--umbral-welcome-space-1-1rem);
   }
 
   #zen-welcome-main {
-    padding-inline: 1.25rem;
+    padding-inline: var(--umbral-welcome-space-1-25rem);
   }
 }
 
 @media (max-height: 620px) {
   #zen-welcome-pages {
-    height: calc(100% - 24px);
-    min-height: 420px;
+    height: var(--umbral-welcome-small-size);
+    min-height: var(--umbral-welcome-small-min-height);
   }
 
   #zen-welcome-main {
-    padding-block: 1.2rem 1rem;
+    padding-block: var(--umbral-welcome-space-1-2rem) var(--umbral-welcome-space-1rem);
   }
 
   #zen-welcome-page-heading {
-    min-height: 92px;
+    min-height: var(--umbral-welcome-preview-height);
   }
 
   .zen-welcome-page[page="theme"] .zen-welcome-option {
-    min-height: 140px;
+    min-height: var(--umbral-welcome-theme-min-height);
   }
 
   .zen-welcome-theme-preview {
-    height: 68px;
+    height: var(--zen-size-68);
   }
 }
 
@@ -703,4 +706,75 @@
   .zen-welcome-primary {
     opacity: 1;
   }
+}
+
+/* Keep both independent opt-ins and their explanations together on a laptop. */
+.zen-welcome-page[page="finish"] {
+  gap: var(--umbral-form-gap);
+  padding-inline: var(--zen-space-5);
+  box-sizing: border-box;
+}
+
+.zen-welcome-ai-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--umbral-option-gap) var(--umbral-form-gap);
+}
+
+.zen-welcome-ai-choice h2,
+.zen-welcome-ai-choice p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.zen-welcome-ai-choice h2 {
+  font-size: var(--umbral-control-font-size);
+  font-weight: var(--umbral-heading-weight);
+}
+
+.zen-welcome-ai-choice p {
+  color: var(--umbral-muted);
+  font-size: var(--umbral-detail-font-size);
+  line-height: 1.4;
+}
+
+.zen-welcome-ai-choice .zen-welcome-option {
+  min-height: var(--zen-size-44);
+  box-sizing: border-box;
+}
+
+.zen-welcome-default-browser-status:empty {
+  min-height: 0;
+  margin-block-start: calc(-1 * var(--umbral-form-gap));
+}
+
+.zen-welcome-release-choice {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr;
+  gap: var(--zen-space-6) var(--zen-space-10);
+  padding: var(--zen-space-14) var(--zen-space-16);
+  border: 1px solid var(--umbral-line);
+  border-radius: var(--zen-border-radius-14);
+  background: var(--umbral-tile);
+}
+
+.zen-welcome-release-choice label {
+  font-weight: var(--umbral-label-weight);
+  cursor: pointer;
+}
+
+.zen-welcome-release-choice input {
+  width: var(--umbral-checkbox-size);
+  height: var(--umbral-checkbox-size);
+  margin: 0;
+  accent-color: var(--umbral-accent);
+}
+
+.zen-welcome-release-choice p {
+  grid-column: 2;
+  margin: 0;
+  color: var(--umbral-muted);
+  font-size: var(--umbral-detail-font-size);
+  line-height: 1.45;
 }

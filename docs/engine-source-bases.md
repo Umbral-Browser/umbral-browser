@@ -6,8 +6,13 @@ La [etiqueta estable 1.26b](https://github.com/zen-browser/desktop/releases/tag/
 corresponde a `a9b6d24f890de22ec0ea6b547d278431a2c02ed1`. La integración
 parte de Umbral `5192260cf`, cuya base común con Zen es `1.23.4b`.
 `surfer.json` selecciona Firefox 162.0 (build 1). La importación en un árbol
-nuevo con la marca `release` aplicó los 311 parches Git. Los parches de marca
-y de actualización se aplican después de la preparación interna de Surfer.
+nuevo con la marca `release` aplicó los 311 parches Git de esa revisión. El
+candidato local 1.0.4 usa 318 parches sobre la misma base, todos comprobados
+en una importación nueva. Uno se aplica solo al lanzador de Mochitest para
+mantener las pruebas de interfaz sin conexiones externas. La extensión
+firmada sigue incluida en los paquetes de Umbral y se comprueba por separado.
+Los parches de marca y de actualización se aplican
+después de la preparación interna de Surfer.
 
 Firefox 162 eliminó los antiguos archivos `search.js`, `privacy.js` y
 `privacy.inc.xhtml` de Preferencias. El código de SearXNG se carga desde
@@ -21,12 +26,12 @@ El árbol fuente limpio correspondiente está representado en el repositorio de
 engine por el commit `3d098c88f09123d85d962d59e6c3e4a6aada214f`, titulado
 `Firefox 158.0.1`.
 
-El motor de trabajo tiene como `HEAD` el commit
+En esa revisión el motor de trabajo tenía como `HEAD` el commit
 `4638bf34feb43dd2e374f481dce33920aa5a0591`, hijo directo de esa base. Ese
-commit añade accesos directos a la página de inicio y la integración inicial de
-IA local. Por tanto, el motor actual no es el árbol Firefox limpio fijado en
-`surfer.json`, aunque ambos indiquen la versión `158.0.1`. La importación de
-esta tarea mantuvo ese `HEAD` y los cambios sin commit del usuario.
+commit añadía accesos directos a la página de inicio y la integración inicial de
+IA local. Aunque ambas copias indicaban `158.0.1`, aquel árbol de trabajo ya
+incluía cambios sobre la base limpia fijada en `surfer.json`. La importación
+conservó ese `HEAD` y los cambios locales pendientes.
 
 Los parches persistentes de `browser-box.inc.xhtml`, `preferences.js`,
 `preferences.xhtml` y `config/account-sync.mjs` se consolidaron contra la base

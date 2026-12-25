@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-umbral-home-title = Umbral
+umbral-home-title = Nueva pestaña
 umbral-home-cards =
     .aria-label = Resumen de privacidad
 umbral-home-logo =
@@ -16,14 +16,13 @@ umbral-home-ads-tooltip = No hay disponible un recuento fiable de anuncios bloqu
 umbral-home-tracker-tooltip = Registros acumulados de la protección contra el rastreo de Firefox en los perfiles registrados y el actual, sin navegación privada. Otros perfiles abiertos pueden actualizarse más tarde.
 umbral-home-trackers-etp = Rastreadores · ETP
 umbral-home-cookies-etp = Cookies de rastreo · ETP
-umbral-home-period-seven-days = Últimos 7 días
 umbral-home-etp-info =
     .aria-label = Información sobre estas cifras de ETP
     .title = Información sobre estas cifras de ETP
 umbral-home-etp-tooltip = Cuenta registros clasificados por la protección contra el rastreo de Firefox; no son anuncios, peticiones de red ni bloqueos de uBlock Origin.
 umbral-home-protection = Estado de uBlock Origin
 umbral-home-no-data = Sin datos
-umbral-home-ublock-active = Activo
+umbral-home-ublock-active = Habilitado
 umbral-home-ublock-disabled = Desactivado
 umbral-home-ublock-unavailable = No disponible
 umbral-home-shortcuts = Accesos directos
@@ -50,3 +49,6 @@ umbral-home-shortcut-menu =
     .title = Acciones para { $name }
 umbral-home-shortcut-invalid-name = Introduce un nombre de hasta 48 caracteres.
 umbral-home-shortcut-save-error = No se pudo guardar el acceso. Inténtalo de nuevo.
+
+umbral-home-shortcut-conflict = Los accesos cambiaron en otra pestaña. Cierra este cuadro y revisa la lista actualizada.
+umbral-home-tracker-current = Registros acumulados de la protección contra el rastreo de Firefox en este perfil, sin navegación privada.

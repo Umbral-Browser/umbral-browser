@@ -1,24 +1,43 @@
 <!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Umbral — Nueva versión</title>
-  <link rel="stylesheet" href="umbral-version.css">
-  <script defer src="umbral-version.js"></script>
-</head>
-<body>
-  <main>
-    <div class="mark" aria-hidden="true">U</div>
-    <p class="eyebrow">UMBRAL BROWSER</p>
-    <h1>Un nuevo capítulo<br>para tu navegador.</h1>
-    <p class="intro">Tu navegador se ha actualizado. Gracias por formar parte de Umbral.</p>
-    <p class="version" id="version">Nueva versión</p>
-    <section>
-      <h2>Tu espacio, a tu manera</h2>
-      <p>Un navegador independiente, diseñado para ofrecerte un espacio tranquilo y personal para explorar la web.</p>
-    </section>
-    <a href="about:home">Ir a la página de inicio <span aria-hidden="true">→</span></a>
-  </main>
-</body>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-l10n-id="umbral-version-title">Umbral Browser</title>
+    <link rel="localization" href="browser/zen-about.ftl" />
+    <link rel="stylesheet" href="zen-styles/zen-tokens.css" />
+    <link rel="stylesheet" href="umbral-version.css" />
+    <script defer src="umbral-version.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img
+          src="chrome://branding/content/icon128.png"
+          width="48"
+          height="48"
+          alt=""
+        />
+        <p>Umbral Browser</p>
+      </header>
+      <h1 id="version"></h1>
+      <p id="engines"></p>
+      <section aria-labelledby="features">
+        <h2 id="features" data-l10n-id="umbral-version-features"></h2>
+        <ul>
+          <li data-l10n-id="umbral-version-home"></li>
+          <li data-l10n-id="umbral-version-notices"></li>
+          <li data-l10n-id="umbral-version-history"></li>
+        </ul>
+      </section>
+      <nav>
+        <a
+          id="version-settings"
+          href="about:preferences#umbral"
+          data-l10n-id="umbral-version-settings"
+        ></a>
+        <a href="about:home" data-l10n-id="umbral-version-back"></a>
+      </nav>
+    </main>
+  </body>
 </html>

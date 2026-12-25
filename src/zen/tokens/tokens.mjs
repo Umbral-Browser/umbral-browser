@@ -37,6 +37,15 @@ export function loadZenTokens() {
   for (const path of tokenFiles()) {
     const file = relative(TOKENS_DIR, path).split(sep).join("/");
     const groups = JSON.parse(readFileSync(path, "utf8"));
+    // A component may restrict its variables to windows where it is visible.
+    const rootAttribute = groups.$rootAttribute;
+    if (
+      rootAttribute !== undefined &&
+      (typeof rootAttribute !== "string" ||
+        !/^[a-z][a-z0-9-]*$/.test(rootAttribute))
+    ) {
+      throw new Error(`${file}: invalid root attribute`);
+    }
     for (const [group, entries] of Object.entries(groups)) {
       if (group.startsWith("$")) {
         continue;
@@ -62,6 +71,7 @@ export function loadZenTokens() {
         tokens.push({
           name: tokenName,
           file,
+          rootAttribute,
           group,
           categories: [
             ...(CATEGORY_GROUPS[group] ?? [group]),

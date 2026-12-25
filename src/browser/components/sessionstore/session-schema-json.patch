@@ -1,0 +1,104 @@
+diff --git a/browser/components/sessionstore/session.schema.json b/browser/components/sessionstore/session.schema.json
+index 109e8adc83..530fa7af58 100644
+--- a/browser/components/sessionstore/session.schema.json
++++ b/browser/components/sessionstore/session.schema.json
+@@ -188,6 +188,21 @@
+     "window": {
+       "type": "object",
+       "properties": {
++        "activeZenSpace": {
++          "type": ["string", "null"]
++        },
++        "spaces": {
++          "type": "array",
++          "items": { "type": "object" }
++        },
++        "folders": {
++          "type": "array",
++          "items": { "type": "object" }
++        },
++        "splitViewData": {
++          "type": "array",
++          "items": { "type": "object" }
++        },
+         "extData": {
+           "type": "object"
+         },
+@@ -363,6 +378,61 @@
+     "tab": {
+       "type": "object",
+       "properties": {
++        "zenWorkspace": {
++          "type": ["string", "null"]
++        },
++        "zenSyncId": {
++          "type": ["string", "null"]
++        },
++        "zenEssential": {
++          "type": "boolean"
++        },
++        "zenDefaultUserContextId": {
++          "type": ["string", "null"]
++        },
++        "zenPinnedIcon": {
++          "type": ["string", "null"]
++        },
++        "zenIsEmpty": {
++          "type": "boolean"
++        },
++        "zenStaticLabel": {
++          "type": ["string", "null"]
++        },
++        "zenHasStaticLabel": {
++          "type": "boolean"
++        },
++        "zenHasStaticIcon": {
++          "type": "boolean"
++        },
++        "zenGlanceId": {
++          "type": ["string", "null"]
++        },
++        "zenIsGlance": {
++          "type": "boolean"
++        },
++        "zenLiveFolderItemId": {
++          "type": ["string", "null"]
++        },
++        "_zenIsActiveTab": {
++          "type": "boolean"
++        },
++        "_zenPinnedInitialState": {
++          "type": ["object", "null"],
++          "properties": {
++            "entry": {
++              "type": "object",
++              "properties": {
++                "url": { "type": "string" },
++                "title": { "type": ["string", "null"] }
++              },
++              "unevaluatedProperties": false
++            },
++            "image": { "type": ["string", "null"] }
++          },
++          "required": ["entry"],
++          "unevaluatedProperties": false
++        },
+         "entries": {
+           "type": "array",
+           "items": {
+@@ -527,6 +597,15 @@
+       "$comment": "Introduced Firefox 133, bug 1908418",
+       "type": "object",
+       "properties": {
++        "pinned": {
++          "type": "boolean"
++        },
++        "essential": {
++          "type": "boolean"
++        },
++        "splitView": {
++          "type": "boolean"
++        },
+         "id": {
+           "type": "string"
+         },

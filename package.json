@@ -1,14 +1,17 @@
 {
   "name": "zen-desktop",
-  "version": "1.0.0",
+  "version": "1.0.4",
   "description": "",
   "lint-staged": {
     "**/*": ""
   },
   "type": "module",
   "scripts": {
+    "version:check": "python3 scripts/umbral_version.py",
+    "prebuild": "npm run version:check -- --check-import",
     "build": "surfer build",
-    "build:ui": "surfer build --ui",
+    "prebuild:ui": "npm run version:check -- --check-import",
+    "build:ui": "python3 scripts/umbral_build_ui.py",
     "start": "cd engine && python3 ./mach run --noprofile",
     "start:bloat": "XPCOM_MEM_BLOAT_LOG=1 npm start",
     "import": "npm run ffprefs && python3 scripts/update_en_US_packs.py && npm run import:dumps && surfer import",
@@ -29,6 +32,7 @@
     "reset-ff": "surfer reset",
     "surfer": "surfer",
     "test": "python3 scripts/run_tests.py",
+    "test:quick": "python3 scripts/tests/umbral_quick.py",
     "test:dbg": "python3 scripts/run_tests.py --jsdebugger --debug-on-failure",
     "test:gtest": "cd engine && ./mach gtest Zen*",
     "tokens": "node scripts/build_tokens.mjs",
@@ -41,15 +45,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zen-browser/desktop.git"
+    "url": "git+https://github.com/Umbral-Browser/umbral-browser.git"
   },
   "keywords": [],
   "author": "",
   "license": "MPL-2.0",
   "bugs": {
-    "url": "https://github.com/zen-browser/desktop/issues"
+    "url": "https://github.com/Umbral-Browser/umbral-browser/issues"
   },
-  "homepage": "https://github.com/zen-browser/desktop#readme",
+  "homepage": "https://github.com/Umbral-Browser/umbral-browser#readme",
   "devDependencies": {
     "@babel/preset-typescript": "^7.27.0",
     "@zen-browser/prettier": "^3.9.3",

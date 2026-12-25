@@ -1,15 +1,107 @@
-:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101016; color: #f5f2fa; }
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  --umbral-page: light-dark(#f7f5fa, #121017);
+  --umbral-ink: light-dark(#241e30, #f6f2fa);
+  --umbral-muted: light-dark(#53485d, #c9c0d0);
+  --umbral-accent: light-dark(#58358b, #ddc4ff);
+  --umbral-line: light-dark(#dfd8e6, #403647);
+  --umbral-on-accent: light-dark(#fff, #21152e);
+  --umbral-halo: light-dark(#eee6fa, #30223d);
+  background: var(--umbral-page);
+  color: var(--umbral-ink);
+}
+
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 48px 24px; background: radial-gradient(ellipse at 50% 0%, #332640 0, #17131e 42%, #101016 75%); }
-main { width: min(100%, 680px); }
-.mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 17px; background: #e7d2ff; color: #2a1937; font-size: 26px; font-weight: 800; }
-.eyebrow { margin-top: 40px; color: #d3b9eb; letter-spacing: .18em; font-size: .75rem; font-weight: 700; }
-h1 { margin: 16px 0; font-size: clamp(2.5rem, 7vw, 4.5rem); line-height: 1.05; letter-spacing: -.05em; }
-.intro, section p { color: #c9c0d0; line-height: 1.65; }
-.intro { font-size: 1.15rem; }
-.version { display: inline-block; padding: 8px 13px; border: 1px solid #5b4868; border-radius: 999px; color: #e5cff7; font-size: .85rem; }
-section { margin: 36px 0; padding: 24px; border: 1px solid #39303f; border-radius: 20px; background: #ffffff08; }
-section h2 { font-size: 1.1rem; margin: 0; }
-section p { margin-bottom: 0; }
-a { display: inline-block; padding: 14px 20px; border-radius: 12px; background: #e7d2ff; color: #25182e; text-decoration: none; font-weight: 700; }
-a:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--umbral-page-padding) var(--zen-space-24);
+  background: radial-gradient(ellipse at 50% 0, var(--umbral-halo), transparent 70%);
+}
+
+main {
+  width: 100%;
+  max-width: var(--umbral-version-measure);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+header, nav {
+  display: flex;
+  align-items: center;
+  gap: var(--zen-space-16);
+  flex-wrap: wrap;
+}
+
+header p {
+  margin: 0;
+  font-size: var(--umbral-brand-font-size);
+  font-weight: var(--umbral-heading-weight);
+  letter-spacing: -.025em;
+}
+
+h1 {
+  margin: var(--zen-space-40) 0 var(--zen-space-8);
+  font-size: var(--umbral-version-font-size);
+  line-height: 1.08;
+  letter-spacing: -.05em;
+}
+
+#engines {
+  margin-block: 0;
+  color: var(--umbral-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+section {
+  margin-block: var(--zen-space-32);
+  padding-block: var(--zen-space-24);
+  border-block: 1px solid var(--umbral-line);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--umbral-heading-font-size);
+}
+
+ul {
+  margin: var(--zen-space-16) 0 0;
+  padding-inline-start: var(--umbral-inline-indent);
+  line-height: 1.55;
+  color: var(--umbral-muted);
+}
+
+li { padding-inline-start: var(--zen-space-6); }
+li + li { margin-block-start: var(--zen-space-12); }
+li::marker { color: var(--umbral-accent); }
+
+a {
+  color: var(--umbral-accent);
+  font-weight: var(--umbral-label-weight);
+  text-underline-offset: .2em;
+  padding: var(--zen-space-12) var(--zen-space-8);
+}
+
+a:first-child {
+  border-radius: var(--zen-border-radius-12);
+  padding-inline: var(--zen-space-18);
+  background: var(--umbral-accent);
+  color: var(--umbral-on-accent);
+  text-decoration: none;
+}
+
+a:hover { text-decoration: underline; }
+a:focus-visible { outline: 3px solid currentColor; outline-offset: var(--zen-space-4); }
+a:first-child:focus-visible { outline-color: var(--umbral-accent); }
+
+@media (forced-colors: active) {
+  a:first-child { border: 1px solid; }
+}

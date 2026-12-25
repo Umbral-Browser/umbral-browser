@@ -3,6 +3,10 @@
 
 "use strict";
 
+add_setup(async function enableWindowSync() {
+  await SpecialPowers.pushPrefEnv({ set: [["zen.window-sync.enabled", true]] });
+});
+
 add_task(async function test_new_profile_and_saved_group_state() {
   Assert.ok(Services.prefs.getBoolPref("zen.window-sync.enabled"));
 
@@ -70,6 +74,26 @@ add_task(async function test_restore_saved_group_from_session_state() {
   });
   const groupId = group.id;
   await TabStateFlusher.flushWindow(window);
+  const serialized = JSON.parse(SessionStore.getBrowserState());
+  const validation = await SessionStore.validateState(serialized);
+  Assert.ok(
+    validation.valid,
+    `The session schema accepts workspace tabs and groups: ${JSON.stringify(
+      validation.errors?.slice(-4)
+    )}`
+  );
+  const firstTab = serialized.windows[0].tabs[0];
+  firstTab.zenEssential = "false";
+  Assert.ok(
+    !(await SessionStore.validateState(serialized)).valid,
+    "The schema rejects an incorrectly typed workspace flag"
+  );
+  firstTab.zenEssential = false;
+  firstTab.unknownZenProperty = true;
+  Assert.ok(
+    !(await SessionStore.validateState(serialized)).valid,
+    "The schema still rejects unknown tab properties"
+  );
   const saved = BrowserTestUtils.waitForEvent(group, "TabGroupSaved");
   group.save();
   await saved;

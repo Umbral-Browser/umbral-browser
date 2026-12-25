@@ -1,0 +1,41 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+<groupbox id="umbralSettings" data-category="paneUmbral" hidden="true" class="highlighting-group">
+  <html:h2 data-l10n-id="umbral-settings-title" />
+  <html:section aria-labelledby="umbralReleaseHeading">
+    <html:h3 id="umbralReleaseHeading" data-l10n-id="umbral-release-heading" />
+    <html:label class="umbral-choice">
+      <html:input type="checkbox" id="umbralReleaseEnabled" aria-describedby="umbralReleaseHelp" />
+      <html:span data-l10n-id="umbral-release-enable" />
+    </html:label>
+    <html:p id="umbralReleaseHelp" data-l10n-id="umbral-release-help" />
+    <html:div class="umbral-setting-actions">
+      <html:button id="umbralReleaseCheck" type="button" disabled="disabled" data-l10n-id="umbral-release-check" />
+      <html:a id="umbralReleaseLink" href="https://github.com/Umbral-Browser/umbral-browser/releases"
+              target="_blank" rel="noopener noreferrer" data-l10n-id="umbral-release-list" />
+    </html:div>
+    <html:p id="umbralReleaseStatus" role="status" aria-live="polite" />
+  </html:section>
+  <html:section aria-labelledby="umbralScopeHeading">
+    <html:h3 id="umbralScopeHeading" data-l10n-id="umbral-scope-heading" />
+    <html:label class="umbral-choice">
+      <html:input type="checkbox" id="umbralAllProfiles" aria-describedby="umbralScopeHelp" />
+      <html:span data-l10n-id="umbral-scope-all" />
+    </html:label>
+    <html:p id="umbralScopeHelp" data-l10n-id="umbral-scope-help" />
+  </html:section>
+  <html:section aria-labelledby="umbralSitesHeading">
+    <html:h3 id="umbralSitesHeading" data-l10n-id="umbral-sites-heading" />
+    <html:p id="umbralSitesHelp" data-l10n-id="umbral-sites-help" />
+    <html:label for="umbralSiteHost" data-l10n-id="umbral-sites-host" />
+    <html:form id="umbralSiteForm" class="umbral-setting-actions">
+      <html:input type="text" id="umbralSiteHost" maxlength="300" autocomplete="off"
+                  placeholder="example.org" aria-describedby="umbralSitesHelp" />
+      <html:button id="umbralSiteAdd" type="submit" data-l10n-id="umbral-sites-add" />
+    </html:form>
+    <html:ul id="umbralSiteList" />
+    <html:p id="umbralSiteStatus" role="status" aria-live="polite" />
+  </html:section>
+</groupbox>

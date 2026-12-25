@@ -63,6 +63,10 @@ groupbox h2 {
   font-size: var(--zen-font-size-15);
 }
 
+#categories {
+  --page-nav-heading-logo: url("chrome://branding/content/icon128.png");
+}
+
 #categories > .category {
   margin-left: 0 !important;
   min-height: var(--zen-size-40) !important;
@@ -377,6 +381,21 @@ html|setting-group:is([data-subcategory="layout"], [groupid="support"], [groupid
   margin-block: 10px;
 }
 
+.umbral-ai-history-settings {
+  display: grid;
+  gap: 10px;
+  margin-block-start: 24px;
+  padding-block-start: 18px;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.umbral-ai-history-settings h3,
+.umbral-ai-history-settings p { margin: 0; }
+.umbral-ai-history-settings label { font-weight: 600; }
+.umbral-ai-history-settings select,
+.umbral-ai-history-settings input { max-width: 24em; min-height: 36px; }
+.umbral-ai-history-settings button { justify-self: start; }
+.umbral-ai-history-settings [hidden] { display: none !important; }
+
 #umbralAISave {
   align-self: flex-start;
   margin-block-start: 12px;
@@ -419,3 +438,38 @@ html|setting-group:is([data-subcategory="layout"], [groupid="support"], [groupid
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+
+#umbralOllamaSettings {
+  display: grid;
+  align-items: start;
+  gap: 8px;
+  margin-block: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+#umbralOllamaSettings :is(html|p, html|h3, html|label[for]) { margin: 0; }
+#umbralOllamaSettings html|button { justify-self: start; }
+#umbralOllamaSettings html|select { min-width: 0; max-width: 100%; }
+#umbralOllamaSettings [hidden], #umbralOllamaStatus:empty { display: none !important; }
+
+#umbralSettings { max-width: 720px; min-width: 0; }
+#umbralSettings html|section {
+  display: grid;
+  gap: 12px;
+  padding-block: 20px;
+  border-block-start: 1px solid var(--border-color-subtle, color-mix(in srgb, currentColor 16%, transparent));
+}
+#umbralSettings :is(html|p, html|h3, html|ul, html|form) { margin: 0; }
+#umbralSettings html|p { color: var(--text-color-deemphasized, inherit); line-height: 1.5; }
+#umbralSettings :is(html|p, html|ul):empty { display: none; }
+.umbral-choice, .umbral-setting-actions, #umbralSiteList html|li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.umbral-choice { font-weight: 500; }
+.umbral-setting-actions { flex-wrap: wrap; }
+#umbralSiteHost { flex: 1; min-height: 36px; min-width: 12em; }
+#umbralSiteList { padding: 0; }
+#umbralSiteList html|li { justify-content: space-between; overflow-wrap: anywhere; }

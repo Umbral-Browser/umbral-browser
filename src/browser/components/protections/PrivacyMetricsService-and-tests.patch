@@ -1,7 +1,17 @@
 diff --git a/browser/components/protections/PrivacyMetricsService.sys.mjs b/browser/components/protections/PrivacyMetricsService.sys.mjs
+index 16a2643e33..2124c26fd7 100644
 --- a/browser/components/protections/PrivacyMetricsService.sys.mjs
 +++ b/browser/components/protections/PrivacyMetricsService.sys.mjs
-@@ -44,19 +44,78 @@
+@@ -37,6 +37,8 @@ export const privacyMetricsStatsCategories = {
+  * Service for collecting privacy metrics from TrackingDBService.
+  * Provides weekly tracking protection statistics.
+  */
++const homepageReads = new Map();
++
+ export const PrivacyMetricsService = {
+   /**
+    * Get weekly tracking protection statistics.
+@@ -44,19 +46,91 @@ export const PrivacyMetricsService = {
     * @returns {Promise<PrivacyMetricsStats>}
     */
    async getWeeklyStats() {
@@ -16,17 +26,29 @@ diff --git a/browser/components/protections/PrivacyMetricsService.sys.mjs b/brow
 +      today.getUTCDate()
 +    );
 +    const weekStartInMs = todayInMs - 6 * 24 * 60 * 60 * 1000;
- 
+
      const eventRows = await lazy.TrackingDBService.getEventsByDateRange(
 -      weekAgoInMs,
 +      weekStartInMs,
        todayInMs
      );
- 
+
      return this._aggregateStats(eventRows);
    },
- 
-+  async getHomepageStats() {
+
++  // Share only concurrent reads. The next foreground visit must observe
++  // new tracker events, changes to other profiles and cleared data.
++  getHomepageStats(allProfiles = true) {
++    if (!homepageReads.has(allProfiles)) {
++      const reading = this._readHomepageStats(allProfiles).finally(() =>
++        homepageReads.delete(allProfiles)
++      );
++      homepageReads.set(allProfiles, reading);
++    }
++    return homepageReads.get(allProfiles);
++  },
++
++  async _readHomepageStats(allProfiles) {
 +    if (
 +      !Services.prefs.getBoolPref(
 +        "browser.contentblocking.database.enabled",
@@ -42,6 +64,7 @@ diff --git a/browser/components/protections/PrivacyMetricsService.sys.mjs b/brow
 +    );
 +    const stats = this._aggregateStats(eventRows);
 +    const result = { trackers: stats.trackers, cookies: stats.cookies };
++    if (!allProfiles) return result;
 +    const service = Cc["@mozilla.org/toolkit/profile-service;1"].getService(
 +      Ci.nsIToolkitProfileService
 +    );
@@ -86,11 +109,11 @@ diff --git a/browser/components/protections/PrivacyMetricsService.sys.mjs b/brow
     * Get today's tracking protection statistics.
     *
 diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsService.js b/browser/components/protections/test/xpcshell/test_PrivacyMetricsService.js
+index 24e0e14f43..17f5c02703 100644
 --- a/browser/components/protections/test/xpcshell/test_PrivacyMetricsService.js
 +++ b/browser/components/protections/test/xpcshell/test_PrivacyMetricsService.js
-@@ -34,6 +34,17 @@
--
-+
+@@ -34,6 +34,17 @@ const SQL = {
+
  // Setup profile and enable tracking database
  do_get_profile();
 +const testAppData = do_get_profile().clone();
@@ -105,13 +128,12 @@ diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsSer
 +Services.dirsvc.set("DefProfRt", testAppData);
 +Services.dirsvc.set("DefProfLRt", testAppData);
  Services.prefs.setBoolPref("browser.contentblocking.database.enabled", true);
--
-+
+
  add_setup(async function () {
-@@ -61,6 +72,39 @@
+@@ -61,6 +72,41 @@ add_task(async function test_getWeeklyStats_empty() {
    Assert.greater(stats.lastUpdated, 0, "Should have a timestamp");
  });
- 
+
 +add_task(async function test_getHomepageStats_empty_is_valid_zero() {
 +  const stats = await PrivacyMetricsService.getHomepageStats();
 +
@@ -129,7 +151,9 @@ diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsSer
 +
 +add_task(async function test_getHomepageStats_propagates_query_failure() {
 +  const { TrackingDBService: TrackingDBServiceImplementation } =
-+    ChromeUtils.importESModule("resource://gre/modules/TrackingDBService.sys.mjs");
++    ChromeUtils.importESModule(
++      "moz-src:///toolkit/components/antitracking/TrackingDBService.sys.mjs"
++    );
 +  const prototype = TrackingDBServiceImplementation.prototype;
 +  const getEventsByDateRange = prototype.getEventsByDateRange;
 +  prototype.getEventsByDateRange = async () => {
@@ -147,16 +171,16 @@ diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsSer
 +
  add_task(async function test_getWeeklyStats_aggregation() {
    info("Test that getWeeklyStats correctly aggregates by category");
- 
-@@ -223,26 +267,35 @@
+
+@@ -223,26 +269,35 @@ add_task(async function test_getTodayStats_excludes_other_days() {
    await TrackingDBService.clearAll();
  });
- 
+
 -add_task(async function test_exactly_7_days_boundary() {
 -  info("Test 7-day boundary precisely - 6 days ago included, 8 days excluded");
 +add_task(async function test_exactly_7_utc_dates_boundary() {
 +  info("Test that the range includes today and the previous six UTC dates");
- 
+
    const db = await Sqlite.openConnection({ path: DB_PATH });
 -  const now = Date.now();
 -  // 6 days ago (should be included - within 7-day window)
@@ -171,14 +195,14 @@ diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsSer
 +  );
 +  const firstIncluded = new Date(todayUTC - 6 * 24 * 60 * 60 * 1000);
 +  const firstExcluded = new Date(todayUTC - 7 * 24 * 60 * 60 * 1000);
- 
+
    await db.execute(SQL.insertCustomTimeEvent, {
      type: TrackingDBService.TRACKERS_ID,
      count: 25,
 -    timestamp: sixDaysAgo,
 +    timestamp: firstIncluded.toISOString(),
    });
- 
+
    await db.execute(SQL.insertCustomTimeEvent, {
      type: TrackingDBService.TRACKERS_ID,
      count: 75,
@@ -191,9 +215,9 @@ diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsSer
 +    count: 4,
 +    timestamp: today.toISOString(),
    });
- 
+
    await db.close();
-@@ -252,10 +305,94 @@
+@@ -252,10 +307,99 @@ add_task(async function test_exactly_7_days_boundary() {
    Assert.equal(
      stats.trackers,
      25,
@@ -202,10 +226,9 @@ diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsSer
    );
 +  Assert.equal(stats.cookies, 4, "Includes today's UTC date");
 +  Assert.equal(stats.total, 29, "Sums only records in the seven-date range");
--
 +
-   await TrackingDBService.clearAll();
- });
++  await TrackingDBService.clearAll();
++});
 +
 +add_task(async function test_getHomepageStats_includes_records_older_than_a_week() {
 +  const db = await Sqlite.openConnection({ path: DB_PATH });
@@ -237,8 +260,8 @@ diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsSer
 +    trackers: 17,
 +    cookies: 2,
 +  });
-+
-+  await TrackingDBService.clearAll();
+
+   await TrackingDBService.clearAll();
 +  Assert.deepEqual(await PrivacyMetricsService.getHomepageStats(), {
 +    trackers: 0,
 +    cookies: 0,
@@ -271,7 +294,12 @@ diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsSer
 +        type: TrackingDBService.TRACKING_COOKIES_ID, count: 3 + i, timestamp: new Date().toISOString(),
 +      });
 +    }
-+    Assert.deepEqual(await PrivacyMetricsService.getHomepageStats(), { trackers: 21, cookies: 7 });
++    const combined = PrivacyMetricsService.getHomepageStats();
++    Assert.equal(PrivacyMetricsService.getHomepageStats(), combined,
++      "Simultaneous reads use a single query");
++    Assert.deepEqual(await PrivacyMetricsService.getHomepageStats(false),
++      { trackers: 0, cookies: 0 }, "Current-profile reads do not share the combined query");
++    Assert.deepEqual(await combined, { trackers: 21, cookies: 7 });
 +    await writers[1].execute("UPDATE events SET count = count + 5 WHERE type = :type", { type: TrackingDBService.TRACKERS_ID });
 +    Assert.deepEqual(await PrivacyMetricsService.getHomepageStats(), { trackers: 26, cookies: 7 });
 +    for (const db of writers.splice(0)) { await db.close(); }
@@ -287,6 +315,6 @@ diff --git a/browser/components/protections/test/xpcshell/test_PrivacyMetricsSer
 +    for (const db of writers) { await db.close(); }
 +    for (const profile of profiles) { profile.remove(false); }
 +  }
-+});
- 
+ });
+
  add_task(async function test_getTotalSince() {

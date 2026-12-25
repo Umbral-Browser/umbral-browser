@@ -11,7 +11,7 @@
 
   const { DefaultBrowserHelper } = ChromeUtils.importESModule(
     "chrome://browser/content/preferences/DefaultBrowserHelper.mjs",
-    { global: "current" },
+    { global: "current" }
   );
 
   const kSystemThemePref = "ui.systemUsesDarkTheme";
@@ -92,7 +92,7 @@
     document.getElementById("browser").appendChild(welcome);
     window.MozXULElement.insertFTLIfNeeded("browser/zen-welcome.ftl");
     await document.l10n.translateFragment(
-      document.getElementById("zen-welcome"),
+      document.getElementById("zen-welcome")
     );
   }
 
@@ -201,7 +201,7 @@
       const currentStep = index + 2;
       document.documentElement.setAttribute(
         "zen-welcome-current-step",
-        currentStep,
+        currentStep
       );
       for (const [stepIndex, step] of document
         .getElementById("zen-welcome-stepper")
@@ -230,7 +230,7 @@
         }
         element.setAttribute("exiting", "");
         animate(element, { opacity: [1, 0], ...keyframes }, kExit).then(() =>
-          element.remove(),
+          element.remove()
         );
       }
     }
@@ -266,7 +266,7 @@
           bounce: 0.4,
           visualDuration: 0.3,
           delay: getMotion().stagger(0.03),
-        },
+        }
       );
     }
 
@@ -290,11 +290,12 @@
         if (button.id) {
           element.id = button.id;
         }
-        element.className = button.support
-          ? "zen-welcome-support"
-          : button.primary
-            ? "zen-big-accent-button primary"
-            : "zen-big-accent-button";
+        if (button.support) {
+          element.className = "zen-welcome-support";
+        } else {
+          element.className = "zen-big-accent-button";
+          element.classList.toggle("primary", !!button.primary);
+        }
         document.l10n.setAttributes(element, button.l10n);
         element.addEventListener("click", () => {
           if (button.onclick?.(this) !== false) {
@@ -317,6 +318,7 @@
       await animate("#zen-welcome", { opacity: [1, 0] });
       this.contentContainer.remove();
       document.getElementById("zen-welcome").remove();
+      gZenStartup.scheduleUmbralCheck();
       document.documentElement.removeAttribute("zen-welcome-stage");
       document.documentElement.removeAttribute("zen-welcome-current-step");
       unlockWindowSize();
@@ -328,6 +330,7 @@
         element.style.removeProperty("display");
       }
       gZenUIManager.updateTabsToolbar();
+      window.gUmbralBrowserChrome?.onWelcomeFinished();
       const currentTab = gBrowser.selectedTab;
       gBrowser.selectedTab = gBrowser.addTrustedTab("about:home");
       if (currentTab.linkedBrowser.currentURI.spec === "about:blank") {
@@ -348,11 +351,11 @@
 
     getEngines() {
       return this._engines.filter(
-        (engine) =>
+        engine =>
           !(
             engine.name.toLowerCase().includes("wikipedia") ||
             engine.name.toLowerCase().includes("ebay")
-          ),
+          )
       );
     }
 
@@ -368,11 +371,11 @@
     }
 
     getEngineByName(aName) {
-      return this._engines.find((engine) => engine.name == aName);
+      return this._engines.find(engine => engine.name == aName);
     }
 
     getEngineById(aId) {
-      return this._engines.find((engine) => engine.originalEngine.id === aId);
+      return this._engines.find(engine => engine.originalEngine.id === aId);
     }
 
     addEngine(engine) {
@@ -405,7 +408,7 @@
     async setDefaultEngine(engine) {
       await lazy.SearchService.setDefault(
         engine.originalEngine,
-        lazy.SearchService.CHANGE_REASON.USER,
+        lazy.SearchService.CHANGE_REASON.USER
       );
     }
   }
@@ -426,7 +429,7 @@
       DefaultBrowserHelper.canCheck &&
       Services.policies.isAllowed("setDefaultBrowser") &&
       !Services.prefs.prefIsLocked(
-        "pref.general.disable_button.default_browser",
+        "pref.general.disable_button.default_browser"
       )
     );
   }
@@ -456,10 +459,10 @@
           const engineOptions = document.createElement("div");
           engineOptions.className = "zen-welcome-search-engines";
           content.appendChild(engineOptions);
-          const appendEngineOption = (engine) => {
+          const appendEngineOption = engine => {
             if (
               engineOptions.querySelector(
-                `#zen-welcome-engine-${CSS.escape(engine.name.replace(/\s+/g, "-"))}`,
+                `#zen-welcome-engine-${CSS.escape(engine.name.replace(/\s+/g, "-"))}`
               )
             ) {
               return;
@@ -482,16 +485,16 @@
             icon.addEventListener(
               "load",
               () => iconWrapper.setAttribute("data-icon-loaded", "true"),
-              { once: true },
+              { once: true }
             );
             icon.addEventListener(
               "error",
               () => iconWrapper.setAttribute("data-icon-unavailable", "true"),
-              { once: true },
+              { once: true }
             );
             engine.originalEngine
               .getIconURL(96)
-              .then((url) => {
+              .then(url => {
                 if (url) {
                   icon.src = url;
                   iconBackdrop.src = url;
@@ -500,7 +503,7 @@
                 }
               })
               .catch(() =>
-                iconWrapper.setAttribute("data-icon-unavailable", "true"),
+                iconWrapper.setAttribute("data-icon-unavailable", "true")
               );
             const option = createOption({
               id: "zen-welcome-engine-" + engine.name.replace(/\s+/g, "-"),
@@ -512,7 +515,7 @@
             option
               .querySelector("input")
               .addEventListener("change", () =>
-                engineStore.setDefaultEngine(engine),
+                engineStore.setDefaultEngine(engine)
               );
             engineOptions.appendChild(option);
           };
@@ -525,7 +528,7 @@
           const description = document.createElement("p");
           document.l10n.setAttributes(
             description,
-            "zen-welcome-searxng-description",
+            "zen-welcome-searxng-description"
           );
           const label = document.createElement("label");
           label.htmlFor = "zen-welcome-searxng-url";
@@ -554,7 +557,7 @@
             } catch {
               document.l10n.setAttributes(
                 statusElement,
-                "zen-welcome-searxng-invalid-url",
+                "zen-welcome-searxng-invalid-url"
               );
               return;
             }
@@ -568,7 +571,7 @@
             ) {
               document.l10n.setAttributes(
                 statusElement,
-                "zen-welcome-searxng-invalid-url",
+                "zen-welcome-searxng-invalid-url"
               );
               return;
             }
@@ -586,7 +589,7 @@
                 statusElement,
                 local
                   ? "zen-welcome-searxng-http-local-confirm"
-                  : "zen-welcome-searxng-http-confirm",
+                  : "zen-welcome-searxng-http-confirm"
               );
               return;
             }
@@ -599,7 +602,7 @@
             descriptor.searchParams.set("autocomplete", "");
             document.l10n.setAttributes(
               statusElement,
-              "zen-welcome-searxng-checking",
+              "zen-welcome-searxng-checking"
             );
             addButton.disabled = true;
             try {
@@ -607,11 +610,11 @@
               await service.init();
               const storedId = Services.prefs.getStringPref(
                 "umbral.search.searxng.engineId",
-                "",
+                ""
               );
               const storedURL = Services.prefs.getStringPref(
                 "umbral.search.searxng.openSearchUrl",
-                "",
+                ""
               );
               let engine;
               if (storedId) {
@@ -624,7 +627,7 @@
                 engine = await service.addOpenSearchEngine(
                   descriptor.href,
                   null,
-                  null,
+                  null
                 );
                 const searchURL = engine.getURLOfType("text/html");
                 let targetURL;
@@ -632,7 +635,7 @@
                   targetURL = searchURL?.template
                     ? new URL(
                         searchURL.template.replaceAll("{searchTerms}", "test"),
-                        descriptor.href,
+                        descriptor.href
                       )
                     : null;
                 } catch {
@@ -645,23 +648,23 @@
                 ) {
                   await service.removeEngine(
                     engine,
-                    service.CHANGE_REASON.USER,
+                    service.CHANGE_REASON.USER
                   );
                   throw new Error("descriptor-invalid");
                 }
                 Services.prefs.setStringPref(
                   "umbral.search.searxng.engineId",
-                  engine.id,
+                  engine.id
                 );
                 Services.prefs.setStringPref(
                   "umbral.search.searxng.openSearchUrl",
-                  descriptor.href,
+                  descriptor.href
                 );
               }
               appendEngineOption(engineStore.addEngine(engine));
               document.l10n.setAttributes(
                 statusElement,
-                "zen-welcome-searxng-added",
+                "zen-welcome-searxng-added"
               );
             } catch (error) {
               console.error("Umbral welcome SearXNG setup failed", error);
@@ -713,11 +716,11 @@
             id: "zen-welcome-support",
             l10n: "zen-welcome-support",
             support: true,
-            onclick: (pages) => {
+            onclick: pages => {
               pages.finish().then(() => {
                 window.openTrustedLinkIn(
                   "https://ko-fi.com/umbralbrowser",
-                  "tab",
+                  "tab"
                 );
               });
               return false;
@@ -727,7 +730,7 @@
             id: "zen-welcome-set-default-browser",
             l10n: "zen-welcome-set-default-browser",
             primary: true,
-            onclick: (pages) => {
+            onclick: pages => {
               requestDefaultBrowser(pages.content);
               return false;
             },
@@ -736,17 +739,17 @@
         ],
         async prepareButtons(buttons, content) {
           const button = buttons.querySelector(
-            "#zen-welcome-set-default-browser",
+            "#zen-welcome-set-default-browser"
           );
           const statusElement = content.querySelector(
-            "#zen-welcome-default-browser-status",
+            "#zen-welcome-default-browser-status"
           );
           button.setAttribute("aria-describedby", statusElement.id);
           if (!canSetDefaultBrowser()) {
             button.disabled = true;
             document.l10n.setAttributes(
               statusElement,
-              "zen-welcome-default-browser-unavailable",
+              "zen-welcome-default-browser-unavailable"
             );
             await document.l10n.translateElements([statusElement]);
             return;
@@ -756,11 +759,11 @@
               button.disabled = true;
               document.l10n.setAttributes(
                 button,
-                "zen-welcome-default-browser-already",
+                "zen-welcome-default-browser-already"
               );
               document.l10n.setAttributes(
                 statusElement,
-                "zen-welcome-default-browser-current",
+                "zen-welcome-default-browser-current"
               );
               await document.l10n.translateElements([button, statusElement]);
             }
@@ -769,7 +772,7 @@
             button.disabled = true;
             document.l10n.setAttributes(
               statusElement,
-              "zen-welcome-default-browser-error",
+              "zen-welcome-default-browser-error"
             );
             await document.l10n.translateElements([statusElement]);
           }
@@ -779,10 +782,15 @@
           aiChoice.className = "zen-welcome-ai-choice";
           const aiTitle = document.createElement("h2");
           const aiDescription = document.createElement("p");
+          aiTitle.id = "zen-welcome-ai-title";
+          aiDescription.id = "zen-welcome-ai-description";
+          aiChoice.setAttribute("role", "radiogroup");
+          aiChoice.setAttribute("aria-labelledby", aiTitle.id);
+          aiChoice.setAttribute("aria-describedby", aiDescription.id);
           document.l10n.setAttributes(aiTitle, "zen-welcome-ai-title");
           document.l10n.setAttributes(
             aiDescription,
-            "zen-welcome-ai-description",
+            "zen-welcome-ai-description"
           );
           aiChoice.append(aiTitle, aiDescription);
           const aiEnabled = createOption({
@@ -797,18 +805,52 @@
             checked: !Services.prefs.getBoolPref("umbral.ai.enabled", false),
             l10n: "zen-welcome-ai-not-now",
           });
+          for (const option of [aiEnabled, aiNotNow]) {
+            option.querySelector("input").disabled =
+              Services.prefs.prefIsLocked("umbral.ai.enabled");
+          }
           aiEnabled
             .querySelector("input")
             .addEventListener("change", () =>
-              Services.prefs.setBoolPref("umbral.ai.enabled", true),
+              Services.prefs.setBoolPref("umbral.ai.enabled", true)
             );
           aiNotNow
             .querySelector("input")
             .addEventListener("change", () =>
-              Services.prefs.setBoolPref("umbral.ai.enabled", false),
+              Services.prefs.setBoolPref("umbral.ai.enabled", false)
             );
           aiChoice.append(aiEnabled, aiNotNow);
           content.appendChild(aiChoice);
+          const updates = document.createElement("section");
+          updates.className = "zen-welcome-release-choice";
+          const enable = document.createElement("input");
+          const title = document.createElement("label");
+          const description = document.createElement("p");
+          enable.id = "zen-welcome-release-check";
+          enable.type = "checkbox";
+          enable.checked = Services.prefs.getBoolPref(
+            "umbral.releases.enabled",
+            false
+          );
+          enable.disabled = Services.prefs.prefIsLocked(
+            "umbral.releases.enabled"
+          );
+          enable.addEventListener("change", () =>
+            Services.prefs.setBoolPref(
+              "umbral.releases.enabled",
+              enable.checked
+            )
+          );
+          title.htmlFor = enable.id;
+          description.id = "zen-welcome-release-description";
+          enable.setAttribute("aria-describedby", description.id);
+          document.l10n.setAttributes(title, "zen-welcome-release-check");
+          document.l10n.setAttributes(
+            description,
+            "zen-welcome-release-description"
+          );
+          updates.append(enable, title, description);
+          content.appendChild(updates);
           const summary = document.createElement("div");
           summary.className = "zen-welcome-summary";
           for (const [titleId, descriptionId] of [
@@ -822,11 +864,11 @@
             ],
           ]) {
             const item = document.createElement("article");
-            const title = document.createElement("h2");
-            const description = document.createElement("p");
-            document.l10n.setAttributes(title, titleId);
-            document.l10n.setAttributes(description, descriptionId);
-            item.append(title, description);
+            const heading = document.createElement("h2");
+            const detail = document.createElement("p");
+            document.l10n.setAttributes(heading, titleId);
+            document.l10n.setAttributes(detail, descriptionId);
+            item.append(heading, detail);
             summary.appendChild(item);
           }
           content.appendChild(summary);
@@ -844,7 +886,7 @@
   async function requestDefaultBrowser(content) {
     const button = document.getElementById("zen-welcome-set-default-browser");
     const statusElement = content.querySelector(
-      "#zen-welcome-default-browser-status",
+      "#zen-welcome-default-browser-status"
     );
     if (!canSetDefaultBrowser() || button.disabled) {
       return;
@@ -857,33 +899,33 @@
       if (DefaultBrowserHelper.isBrowserDefault) {
         document.l10n.setAttributes(
           button,
-          "zen-welcome-default-browser-already",
+          "zen-welcome-default-browser-already"
         );
         document.l10n.setAttributes(
           statusElement,
-          "zen-welcome-default-browser-current",
+          "zen-welcome-default-browser-current"
         );
       } else {
         button.dataset.checkOnly = "true";
         button.disabled = false;
         document.l10n.setAttributes(
           button,
-          "zen-welcome-default-browser-check",
+          "zen-welcome-default-browser-check"
         );
         document.l10n.setAttributes(
           statusElement,
-          "zen-welcome-default-browser-pending",
+          "zen-welcome-default-browser-pending"
         );
       }
     } catch (error) {
       console.error(
         "Umbral could not request the default browser change",
-        error,
+        error
       );
       button.disabled = false;
       document.l10n.setAttributes(
         statusElement,
-        "zen-welcome-default-browser-error",
+        "zen-welcome-default-browser-error"
       );
     }
     await document.l10n.translateElements([button, statusElement]);
@@ -897,11 +939,11 @@
         await animate(
           "#zen-welcome-start > *",
           { opacity: [1, 0], y: [0, -12] },
-          { duration: 0.2, ease: "easeIn" },
+          { duration: 0.2, ease: "easeIn" }
         );
         new nsZenWelcomePages(getWelcomePages());
       },
-      { once: true },
+      { once: true }
     );
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -912,7 +954,7 @@
     await animate(
       "#zen-welcome-start > *",
       { opacity: [0, 1], y: [18, 0] },
-      { delay: getMotion().stagger(0.08), duration: 0.45, ease: "easeOut" },
+      { delay: getMotion().stagger(0.08), duration: 0.45, ease: "easeOut" }
     );
     button.focus({ preventScroll: true });
   }
@@ -953,11 +995,11 @@
         appWin.rollupAllPopups();
         window.moveTo(
           screen.availLeft + (screen.availWidth - width) / 2,
-          screen.availTop + (screen.availHeight - height) / 2,
+          screen.availTop + (screen.availHeight - height) / 2
         );
         lockWindowSize(width, height);
       },
-      { once: true },
+      { once: true }
     );
   }
 

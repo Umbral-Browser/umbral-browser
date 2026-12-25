@@ -1,13 +1,37 @@
 diff --git a/browser/components/extensions/parent/ext-browserAction.js b/browser/components/extensions/parent/ext-browserAction.js
-index 9f3d60ce2f1cf74ff1a232dda880ac6a751f524c..0748238cc3e869ea6c4df3c3ebbc1c0d5d8dbaf3 100644
+index 9f3d60ce2f..79fe22e8f3 100644
 --- a/browser/components/extensions/parent/ext-browserAction.js
 +++ b/browser/components/extensions/parent/ext-browserAction.js
 @@ -515,7 +515,7 @@ this.browserAction = class extends ExtensionAPIPersistent {
        return;
      }
- 
+
 -    if (this.widget.areaType == CustomizableUI.TYPE_PANEL) {
 +    if (this.widget.areaType == CustomizableUI.TYPE_PANEL || window.document.documentElement.hasAttribute("zen-little-window")) {
        await window.gUnifiedExtensions.openPanel(
          null,
          "extension_browser_action_popup"
+@@ -846,12 +846,17 @@ this.browserAction = class extends ExtensionAPIPersistent {
+     let extensionTitle = tabData.title || this.extension.name;
+
+     let policy = WebExtensionPolicy.getByID(this.extension.id);
+-    let messages = OriginControls.getStateMessageIDs({
+-      policy,
+-      tab: node.documentGlobal.gBrowser.selectedTab,
+-      isAction: true,
+-      hasPopup: !!tabData.popup,
+-    });
++    // A second browser window can create the widget before its first tab.
++    // Paint the icon now. updateWindow refreshes origin text on tab selection.
++    const tab = node.documentGlobal.gBrowser?.selectedTab;
++    const messages =
++      tab &&
++      OriginControls.getStateMessageIDs({
++        policy,
++        tab,
++        isAction: true,
++        hasPopup: !!tabData.popup,
++      });
+
+     let callback = () => {
+       // This is set on the node so that it looks good in the toolbar.

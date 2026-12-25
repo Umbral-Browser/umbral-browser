@@ -402,6 +402,8 @@ class nsZenSettingsWindow {
     const preferencesPanes = {
       "open-mods": "paneZenMarketplace",
       "open-more-settings": "paneGeneral",
+      "open-umbral-settings": "paneUmbral",
+      "open-umbral-ai-settings": "paneUmbralAI",
       "open-privacy-settings": "panePrivacy",
       "open-search-settings": "paneSearch",
       "open-passwords-settings": "panePasswordsAutofill",

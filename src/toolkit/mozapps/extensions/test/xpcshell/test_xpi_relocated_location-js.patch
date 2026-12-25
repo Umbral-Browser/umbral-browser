@@ -1,0 +1,66 @@
+diff --git a/toolkit/mozapps/extensions/test/xpcshell/test_xpi_relocated_location.js b/toolkit/mozapps/extensions/test/xpcshell/test_xpi_relocated_location.js
+index 7449744a3b..5faf319e8f 100644
+--- a/toolkit/mozapps/extensions/test/xpcshell/test_xpi_relocated_location.js
++++ b/toolkit/mozapps/extensions/test/xpcshell/test_xpi_relocated_location.js
+@@ -461,3 +461,61 @@ add_task(async function test_profile_relocation_no_stale_paths_smoketest() {
+   await cleanupAddon.uninstall();
+   await promiseShutdownManager();
+ });
++
++// A staged update can outlive a profile move. The installed archive must
++// supply the manifest even if the previous startup data used another root.
++async function checkProfileResourceRoot(staged) {
++  const id = "test-staged-move@umbral.invalid";
++  const makeXPI = version =>
++    AddonTestUtils.createTempWebExtensionFile({
++      manifest: { version, browser_specific_settings: { gecko: { id } } },
++    });
++  await AddonTestUtils.manuallyInstall(await makeXPI("1.0"));
++  await AddonTestUtils.promiseStartupManager();
++  await AddonTestUtils.promiseShutdownManager();
++
++  const data = aomStartup.readStartupData();
++  const location = data["app-profile"];
++  const dbPath = PathUtils.join(AddonTestUtils.profileDir.path, "extensions.json");
++  const db = await IOUtils.readJSON(dbPath);
++  const old = db.addons.find(a => a.id === id);
++  const expected = old.rootURI;
++  const oldDir = PathUtils.join(location.path, "old-profile");
++  const staleFile = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
++  staleFile.initWithPath(PathUtils.join(oldDir, id + ".xpi"));
++  old.rootURI = "jar:" + Services.io.newFileURI(staleFile).spec + "!/";
++  location.addons[id].rootURI = old.rootURI;
++
++  if (staged) {
++    const dir = PathUtils.join(location.path, "staged");
++    await IOUtils.makeDirectory(dir);
++    const update = await makeXPI("2.0");
++    await IOUtils.copy(update.path, PathUtils.join(dir, id + ".xpi"));
++    old.path = staleFile.path;
++    location.path = oldDir;
++    location.staged = { [id]: { version: "2.0" } };
++  }
++  await IOUtils.writeJSON(AddonTestUtils.addonStartup.path, data, { compress: true });
++  await IOUtils.writeJSON(dbPath, db);
++  for (let i = 0; i < 2; i++) {
++    await AddonTestUtils.promiseStartupManager();
++    const addon = await AddonManager.getAddonByID(id);
++    Assert.ok(addon?.isActive, "Installed extension is active");
++    Assert.equal(addon.version, staged ? "2.0" : "1.0", "Expected installed version");
++    Assert.equal(addon.__AddonInternal__.rootURI, expected, "Manifest uses the current profile");
++    const manifest = await fetch(addon.getResourceURI("manifest.json").spec).then(r => r.json());
++    Assert.equal(manifest.version, addon.version, "Manifest is actually readable");
++    if (i === 1) {
++      await addon.uninstall();
++    }
++    await AddonTestUtils.promiseShutdownManager();
++  }
++}
++
++add_task(async function test_staged_update_on_profile_move() {
++  await checkProfileResourceRoot(true);
++});
++
++add_task(async function test_previous_move_with_stale_root_only() {
++  await checkProfileResourceRoot(false);
++});

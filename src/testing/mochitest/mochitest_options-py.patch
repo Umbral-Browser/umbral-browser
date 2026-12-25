@@ -1,0 +1,15 @@
+diff --git a/testing/mochitest/mochitest_options.py b/testing/mochitest/mochitest_options.py
+index d7ba9540c8d8a78d9607897b0781f575d08f2703..3cbe7e9aab34178dfa32ba4fd0326257c4605c46 100644
+--- a/testing/mochitest/mochitest_options.py
++++ b/testing/mochitest/mochitest_options.py
+@@ -953,7 +953,9 @@
+         # Bug 1065098 - The gmplugin process fails to produce a leak
+         # log for some reason.
+         "ignoreMissingLeaks": ["gmplugin"],
+-        "extensionsToExclude": ["specialpowers"],
++        # Automatic filter updates hit the non-local network guard. The package
++        # tests run with the bundled extension in a separate disposable profile.
++        "extensionsToExclude": ["specialpowers", "uBlock0@raymondhill.net.xpi"],
+         # Set server information on the args object
+         "webServer": "127.0.0.1",
+         "httpPort": DEFAULT_PORTS["http"],

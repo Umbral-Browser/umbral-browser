@@ -1,6 +1,8 @@
+diff --git a/browser/components/newtab/AboutNewTabRedirector.sys.mjs b/browser/components/newtab/AboutNewTabRedirector.sys.mjs
+index 33ebe5111a..0e915aa5fb 100644
 --- a/browser/components/newtab/AboutNewTabRedirector.sys.mjs
 +++ b/browser/components/newtab/AboutNewTabRedirector.sys.mjs
-@@ -421,25 +421,15 @@
+@@ -421,25 +421,15 @@ class BaseAboutNewTabRedirector {
    /**
     * @returns {string} the default URL
     *
@@ -31,11 +33,33 @@
 +    // content process is already allowed to read, and it has no script.
 +    return "resource://newtab/prerendered/umbral-home.html";
    }
- 
+
    newChannel() {
-@@ -596,13 +586,8 @@
+@@ -498,7 +488,6 @@ export class AboutNewTabRedirectorParent extends BaseAboutNewTabRedirector {
+           pageshow: {},
+           visibilitychange: {},
+         },
+-        observers: ["intl:l10n-sources-changed"],
+       },
+       // The wildcard on about:newtab is for the # parameter
+       // that is used for the newtab devtools. The wildcard for about:home
+@@ -544,6 +533,13 @@ export class AboutNewTabRedirectorParent extends BaseAboutNewTabRedirector {
+       uri.spec.startsWith("about:home") ||
+       (uri.spec.startsWith("about:newtab") && lazy.BUILTIN_NEWTAB_ENABLED)
+     ) {
++      // A headless --screenshot about:home can request the package before
++      // BrowserGlue's normal startup. Register the same resource substitution
++      // early, without bypassing the built-in add-on readiness check.
++      if (!this.#addonInitialized) {
++        ChromeUtils.importESModule("resource:///modules/AboutNewTabResourceMapping.sys.mjs")
++          .AboutNewTabResourceMapping.init();
++      }
+       chromeURI = Services.io.newURI(this.defaultURL);
+     }
+
+@@ -596,13 +592,8 @@ export class AboutNewTabRedirectorChild extends BaseAboutNewTabRedirector {
      let pageURI;
- 
+
      if (uri.spec.startsWith("about:home")) {
 -      let cacheChannel = AboutHomeStartupCacheChild.maybeGetCachedPageChannel(
 -        uri,

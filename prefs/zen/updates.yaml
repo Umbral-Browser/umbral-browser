@@ -10,10 +10,10 @@
   locked: true
 
 - name: app.update.url.manual
-  value: "https://github.com/Martin08ABM/umbral-browser"
+  value: "https://github.com/Umbral-Browser/umbral-browser/releases"
 
 - name: app.update.url.details
-  value: "https://github.com/Martin08ABM/umbral-browser"
+  value: "https://github.com/Umbral-Browser/umbral-browser/releases"
 
 # Keep update and release-note pages local to Umbral.
 - name: startup.homepage_override_url
@@ -27,3 +27,7 @@
 
 - name: app.releaseNotesURL.prompt
   value: "chrome://browser/content/umbral-version.html?v=%VERSION%"
+
+# Notification only. Never enable the application updater.
+- name: umbral.releases.enabled
+  value: false

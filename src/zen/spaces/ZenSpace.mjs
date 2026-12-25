@@ -362,7 +362,9 @@ export class nsZenWorkspace extends MozXULElement {
 
   #placeWorkspaceControls() {
     const controls = this.querySelector(".zen-workspace-controls-section");
-    const periphery = this.querySelector("#tabbrowser-arrowscrollbox-periphery");
+    const periphery = this.querySelector(
+      "#tabbrowser-arrowscrollbox-periphery"
+    );
     if (!controls || !periphery || !this.tabsContainer) {
       return;
     }
@@ -559,12 +561,12 @@ export class nsZenWorkspace extends MozXULElement {
 
     const userContextId = this.#activeTabUserContextId();
     let identity = null;
-    let name = "";
+    let containerName = "";
     if (userContextId) {
       try {
         identity =
           ContextualIdentityService.getPublicIdentityFromId(userContextId);
-        name = identity
+        containerName = identity
           ? ContextualIdentityService.getUserContextLabel(
               identity.userContextId
             ) || ""
@@ -575,10 +577,10 @@ export class nsZenWorkspace extends MozXULElement {
           error
         );
         identity = null;
-        name = "";
+        containerName = "";
       }
     }
-    if (!identity?.icon || !name) {
+    if (!identity?.icon || !containerName) {
       button.removeAttribute("usercontextid");
       this.#applyContainerL10n(button, "zen-sidebar-containers-none");
       return;
@@ -588,7 +590,7 @@ export class nsZenWorkspace extends MozXULElement {
     button.classList.add(`identity-color-${identity.color}`);
     button.classList.add(`identity-icon-${identity.icon}`);
     this.#applyContainerL10n(button, "zen-sidebar-containers-current", {
-      name,
+      name: containerName,
     });
   }
 
@@ -596,6 +598,10 @@ export class nsZenWorkspace extends MozXULElement {
    * Fluent owns the string. The toolbarbutton widget only paints a child
    * label, and setAttributes alone can leave that child empty, so the
    * translated attributes are copied onto the button and its text node.
+   *
+   * @param {Element} button - Container selector for this workspace.
+   * @param {string} id - Fluent message identifier.
+   * @param {object} [args] - Variables for the current container label.
    */
   async #applyContainerL10n(button, id, args) {
     const token = ++this.#containerLabelToken;
@@ -810,10 +816,7 @@ export class nsZenWorkspace extends MozXULElement {
       const query = spec.indexOf("?");
       return query >= 0 ? spec.slice(0, query) : spec;
     }
-    if (
-      (scheme === "http" || scheme === "https") &&
-      spec.endsWith("/")
-    ) {
+    if ((scheme === "http" || scheme === "https") && spec.endsWith("/")) {
       spec = spec.slice(0, -1);
     }
     return spec;

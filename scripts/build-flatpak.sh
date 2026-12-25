@@ -21,37 +21,7 @@ command -v flatpak >/dev/null
 command -v python3 >/dev/null
 command -v tar >/dev/null
 
-python3 - "$archive_file" <<'PY'
-import sys
-import tarfile
-import io
-import zipfile
-
-with tarfile.open(sys.argv[1], "r:xz") as archive:
-    names = archive.getnames()
-    if not any(name.endswith("/browser/omni.ja") or name == "browser/omni.ja" for name in names):
-        raise SystemExit("Package does not contain browser/omni.ja")
-    if not any(name.endswith("/distribution/extensions/uBlock0@raymondhill.net.xpi") for name in names):
-        raise SystemExit("Package does not contain the bundled uBlock Origin XPI")
-    xpi_name = next(name for name in names if name.endswith("/distribution/extensions/uBlock0@raymondhill.net.xpi"))
-    xpi_member = archive.extractfile(xpi_name)
-    if xpi_member is None:
-        raise SystemExit("Could not read the bundled uBlock Origin XPI")
-    with zipfile.ZipFile(io.BytesIO(xpi_member.read())) as xpi:
-        xpi_names = set(xpi.namelist())
-        if xpi.testzip() is not None or not {"META-INF/mozilla.rsa", "META-INF/mozilla.sf"}.issubset(xpi_names):
-            raise SystemExit("Bundled uBlock Origin XPI is incomplete or lacks Mozilla signature files")
-    executables = [name for name in names if name == "zen/zen" or name.endswith("/zen/zen")]
-    if len(executables) != 1:
-        raise SystemExit(f"Expected one zen/zen executable in the archive, found {len(executables)}")
-    member = archive.extractfile(executables[0])
-    if member is None or member.read(5) != b"\x7fELF\x02":
-        raise SystemExit("Browser executable is not a 64-bit ELF binary")
-    member.seek(0)
-    header = member.read(20)
-    if header[18:20] != b"\x3e\x00":
-        raise SystemExit("Browser executable is not x86_64")
-PY
+python3 "$repo_root/scripts/verify_umbral_package.py" "$archive_file" --platform linux
 
 rm -rf "$build_root" "$repo_dir"
 flatpak build-init \
@@ -65,6 +35,7 @@ archive_root="$(mktemp -d "$repo_root/dist/flatpak-extract.XXXXXX")"
 trap 'rm -rf "$archive_root"' EXIT
 tar -xJf "$archive_file" -C "$archive_root"
 cp -a "$archive_root/zen/." "$build_root/files/umbral/"
+python3 "$repo_root/scripts/verify_umbral_package.py" "$build_root/files/umbral" --platform linux
 install -Dm0755 "$metadata_source/umbral-launcher" "$build_root/files/bin/umbral-launcher"
 install -Dm0644 "$metadata_source/io.github.martin08abm.umbralbrowser.desktop" \
   "$build_root/files/share/applications/io.github.martin08abm.umbralbrowser.desktop"
@@ -76,6 +47,41 @@ install -Dm0644 "$metadata_source/LICENSE" \
   "$build_root/files/share/licenses/io.github.martin08abm.umbralbrowser/LICENSE"
 install -Dm0644 "$metadata_source/CREDITS.md" \
   "$build_root/files/share/doc/io.github.martin08abm.umbralbrowser/CREDITS.md"
+
+# Give software centers the same version as the verified executable. Only
+# the staged metadata is stamped. The date comes from this build's ID.
+files="$build_root/files"
+metainfo="$files/share/metainfo/$app_id.metainfo.xml"
+python3 - "$files/umbral/application.ini" "$metainfo" <<'PY'
+import configparser
+from datetime import datetime
+import sys
+import xml.etree.ElementTree as ET
+
+ini = configparser.ConfigParser(interpolation=None)
+ini.read(sys.argv[1], encoding="utf-8-sig")
+app = ini["App"]
+meta = ET.parse(sys.argv[2])
+releases = ET.SubElement(meta.getroot(), "releases")
+kind = "development" if "unofficial" in app.get("RemotingName", "") else "stable"
+date = datetime.strptime(app["BuildID"], "%Y%m%d%H%M%S").date().isoformat()
+ET.SubElement(releases, "release", version=app["Version"], type=kind, date=date)
+meta.write(sys.argv[2], encoding="utf-8", xml_declaration=True)
+PY
+
+if command -v appstreamcli >/dev/null && compose_help="$(appstreamcli compose --help 2>&1)"; then
+  appstreamcli validate --no-net "$metainfo"
+  catalog="$files/share/app-info"
+  mkdir -p "$catalog/xmls" "$catalog/icons/flatpak"
+  flags=()
+  if [[ "$compose_help" == *--image-format* ]]; then flags+=(--image-format=png); fi
+  if [[ "$compose_help" == *--no-net* ]]; then flags+=(--no-net); fi
+  appstreamcli compose --prefix=/ --origin="$app_id" --components="$app_id" \
+    --data-dir="$catalog/xmls" --icons-dir="$catalog/icons/flatpak" "${flags[@]}" "$files"
+  test -s "$catalog/xmls/$app_id.xml.gz"
+else
+  printf '%s\n' 'appstreamcli compose unavailable. The package includes MetaInfo without the software catalog.' >&2
+fi
 
 flatpak build-finish \
   --command=umbral-launcher \

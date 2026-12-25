@@ -48,7 +48,6 @@
   let scripts = [
     "chrome://browser/content/ZenStartup.mjs",
     "chrome://browser/content/UmbralBrowserChrome.mjs",
-    "chrome://browser/content/UmbralLocalAISidebar.sys.mjs",
     "resource:///modules/zen/ZenSpaceManager.mjs",
     "chrome://browser/content/zen-components/ZenCompactMode.mjs",
     "chrome://browser/content/ZenUIManager.mjs",
@@ -93,6 +92,24 @@
 
   for (let script of scripts) {
     ChromeUtils.importESModule(script, { global: "current" });
+  }
+
+  // Don't import or construct the optional chat UI in windows that never
+  // enable it. Once loaded, the sidebar handles subsequent preference changes.
+  {
+    const pref = "umbral.ai.enabled";
+    const unload = () => Services.prefs.removeObserver(pref, loadSidebar);
+    function loadSidebar() {
+      if (!Services.prefs.getBoolPref(pref, false)) {return;}
+      ChromeUtils.importESModule("chrome://browser/content/UmbralLocalAISidebar.sys.mjs", {
+        global: "current",
+      });
+      unload();
+      window.removeEventListener("unload", unload);
+    }
+    Services.prefs.addObserver(pref, loadSidebar);
+    window.addEventListener("unload", unload, { once: true });
+    loadSidebar();
   }
 
   let customZenElements = [

@@ -165,12 +165,22 @@ export class nsZenSessionManager {
         "resource://gre/modules/PlacesUtils.sys.mjs"
       );
       const db = await PlacesUtils.promiseDBConnection();
-      let data = {};
-      let rows = [];
+      // Fresh profiles have neither legacy table. Still check the session
+      // backups below when only one table (or neither) is present.
+      const legacyTables = new Set(
+        (
+          await db.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('zen_workspaces', 'zen_pins')"
+          )
+        ).map(row => row.getResultByName("name"))
+      );
+      const data = {};
       try {
-        rows = await db.execute(
-          "SELECT * FROM zen_workspaces ORDER BY created_at ASC"
-        );
+        const rows = legacyTables.has("zen_workspaces")
+          ? await db.execute(
+              "SELECT * FROM zen_workspaces ORDER BY created_at ASC"
+            )
+          : [];
         data.spaces = rows.map(row => ({
           uuid: row.getResultByName("uuid"),
           name: row.getResultByName("name"),
@@ -195,7 +205,9 @@ export class nsZenSessionManager {
         );
       }
       try {
-        rows = await db.execute("SELECT * FROM zen_pins ORDER BY position ASC");
+        const rows = legacyTables.has("zen_pins")
+          ? await db.execute("SELECT * FROM zen_pins ORDER BY position ASC")
+          : [];
         data.pins = rows.map(row => ({
           uuid: row.getResultByName("uuid"),
           title: row.getResultByName("title"),
@@ -1055,6 +1067,13 @@ export class nsZenSessionManager {
           // Things may have changed while the flush was in flight.
           if (
             aWindow.closed ||
+            previousWindow.closed ||
+            !tab.isConnected ||
+            !targetTab.isConnected ||
+            tab.id !== syncId ||
+            targetTab.id !== syncId ||
+            tab.documentGlobal !== previousWindow ||
+            targetTab.documentGlobal !== aWindow ||
             tab.closing ||
             targetTab.linkedPanel ||
             targetTab.closing

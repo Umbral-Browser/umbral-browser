@@ -10,7 +10,7 @@
 
   <p>
     <a href="LICENSE"><img alt="MPL 2.0 license" src="https://img.shields.io/badge/license-MPL--2.0-blue.svg"></a>
-    <a href="https://github.com/Martin08ABM/umbral-browser/issues">Issues and feedback</a>
+    <a href="https://github.com/Umbral-Browser/umbral-browser/issues">Issues and feedback</a>
   </p>
 </div>
 
@@ -22,12 +22,16 @@ Umbral is an independent browser project. It brings a quieter, compact interface
 - **Spaces and containers** for separating browsing contexts. New tabs inherit the active tab’s container, or the last-used container in that space when there is no usable active tab.
 - **uBlock Origin** distributed as the original AMO-signed extension, with its own settings, lists, and controls. Firefox installs the bundled copy for new profiles; an existing uBlock Origin installation is preserved.
 - **Firefox Enhanced Tracking Protection (ETP) Strict** as the default for new profiles, with Firefox’s per-site controls and compatibility exceptions.
-- **Privacy cards** for ETP-classified tracker and tracking-cookie records from the last seven UTC dates. These are Firefox ETP records, **not** ads, network requests, or uBlock Origin blocks. Private-browsing activity is excluded by Firefox’s recording path.
+- **General telemetry and the separate usage ping** are disabled and locked. Remote Settings, extension updates and filter lists can still use the network.
+- **Home privacy summary** with accumulated Firefox tracking protection records from the current profile and other registered profiles. Choose just the current profile in Settings. Private browsing is excluded. The separate uBlock Origin indicator reports whether the extension is enabled.
+- **Site-specific ad spacing** for pages that still reserve space after filtering. Add an exact hostname under Settings → Versions and Home, then reload the page. Remove the site to turn it off.
+- **Optional local assistant** with a reviewable page or selection draft, a local model picker for Ollama and manual configuration for compatible local servers. Normal chats stay in memory by default. You can choose a retention period or keep them until deletion. Saved chats are unencrypted in your profile. Private sessions use a separate memory-only history.
+- **Optional stable version notices** at setup and in Settings. If enabled, Umbral checks GitHub once a day while running, then shows a dismissible link for a newer stable version. It never downloads or installs a browser update automatically.
 - **DuckDuckGo** as the default search engine, with an option to add and choose a SearXNG instance you trust. Umbral does not choose or contact an instance for you.
 
 ## Development status
 
-Umbral is in active development. Linux has a local Flatpak test-package workflow; its source-built Flathub proposal is not ready. Windows x86_64 has a manually triggered portable ZIP test workflow with manual file replacement and no automatic updater. These are test artifacts, not public releases or download packages; see [Test builds](docs/test-builds.md) for the current steps and limits.
+Linux x86_64 has a Flatpak test build. The Windows x86_64 test workflow produces an installer on demand. See [test builds and version checks](docs/test-builds.md) for the contents, validation and limits of each artifact. The [validation notes](docs/umbral-features-validation.md) describe how to reproduce feature and performance tests.
 
 ## Build from source
 
@@ -35,13 +39,14 @@ These commands follow the scripts in [`package.json`](package.json). From a fres
 
 ```sh
 npm ci
+npm run test:quick
 npm run init
 npm run build
 ```
 
-`npm run init` downloads the pinned browser base, imports the project sources and service data, and bootstraps the build environment. For UI-only changes, use `npm run build:ui` after initialization.
+`npm run init` downloads the pinned browser base, imports the project sources and service data, and bootstraps the build environment. After a full build, `npm run build:ui` refreshes interface resources while preserving the engine build ID. Reimport changed patches and manifests first. Use a full build when changing the version or compiled sources.
 
-The generated browser tree lives in `engine/`. Persistent Umbral sources live in `src/`, `prefs/`, `configs/`, `locales/`, and `surfer.json`; patches under `src/**/*.patch` are applied when the engine is generated. Keep changes in those persistent sources so they survive regeneration.
+The generated browser tree lives in `engine/`. Persistent Umbral sources live in `src/`, `prefs/`, `configs/`, `locales/`, and `surfer.json`. Patches under `src/**/*.patch` are applied when the engine is generated. Keep changes in those persistent sources so they survive regeneration.
 
 For the exact ETP metric definitions and privacy boundaries, see [the homepage privacy-data notes](src/browser/extensions/newtab/umbral-privacy-data.md). For project conduct, see the [Code of Conduct](CODE_OF_CONDUCT.md).
 

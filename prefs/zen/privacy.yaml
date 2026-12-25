@@ -1,0 +1,17 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+- name: browser.newtabpage.umbral.allProfiles
+  value: true
+
+# A normal profile can sync browser windows locally without opting into
+# cross-device synchronization of its workspaces or unpinned tabs.
+- name: services.sync.engine.spaces
+  value: false
+
+- name: zen.spaces-sync.normal-tabs
+  value: false
+
+- name: umbral.cosmetic.hosts
+  value: ""

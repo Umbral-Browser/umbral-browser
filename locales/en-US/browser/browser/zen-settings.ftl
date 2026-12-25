@@ -267,3 +267,9 @@ zen-settings-window-drag-from-content = Drag the window from the top of the page
 zen-settings-window-compact-flash-popup = Briefly show the toolbar when switching tabs in compact mode
 zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
+
+## Umbral Browser
+
+umbral-window-versions = Versions and Home
+umbral-window-ai = Local AI assistant
+umbral-window-model-history = Model and history

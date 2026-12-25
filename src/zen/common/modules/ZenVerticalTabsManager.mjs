@@ -355,7 +355,10 @@ window.gZenVerticalTabsManager = {
       return 169;
     }
 
-    let useCaptionButtons = this._prefsUseSingleToolbar;
+    // Umbral keeps the caption buttons in the full-width navigation row.
+    let useCaptionButtons =
+      this._prefsUseSingleToolbar &&
+      !document.documentElement.hasAttribute("umbral-browser-chrome");
     if (this._prefsRightSide) {
       useCaptionButtons &&= this.isWindowsStyledButtons;
     } else {

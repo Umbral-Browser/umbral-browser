@@ -4,10 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       display_version:
-        description: Version label for this test build
-        required: true
+        description: Optional check against the version in the repository
+        required: false
         type: string
-        default: 1.0.0-test
 
 permissions:
   contents: read
@@ -70,7 +69,12 @@ jobs:
       - name: Configure pinned Umbral build
         env:
           DISPLAY_VERSION: ${{ inputs.display_version }}
-        run: npm run surfer -- ci --brand release --display-version "$DISPLAY_VERSION"
+        run: |
+          version="$(python3 scripts/umbral_version.py --expect "$DISPLAY_VERSION")"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            python3 scripts/umbral_version.py --tag "$GITHUB_REF_NAME"
+          fi
+          npm run surfer -- ci --brand release --display-version "$version"
 
       - name: Download pinned Firefox source and build dependencies
         env:
@@ -115,6 +119,9 @@ jobs:
         run: |
           . "$HOME/.cargo/env"
           npm run import -- --verbose
+
+      - name: Download language packs
+        run: bash scripts/download-language-packs.sh
 
       - name: Bootstrap the Windows build
         env:
@@ -193,32 +200,36 @@ jobs:
           ZEN_GA_DISABLE_PGO: 1
         run: |
           set -euxo pipefail
+          python3 scripts/umbral_version.py --engine engine
           npm run package
 
           package_file="$(find dist -maxdepth 1 -type f -name '*.win64.zip' -print -quit)"
           test -n "$package_file"
           unzip -tq "$package_file"
 
-          entries="$(unzip -Z1 "$package_file")"
-          exe_path="$(printf '%s\n' "$entries" | awk '$0 ~ /(^|\/)(umbral|zen)\.exe$/ { print; exit }')"
-          xpi_path="$(printf '%s\n' "$entries" | awk '$0 ~ /(^|\/)distribution\/extensions\/uBlock0@raymondhill\.net\.xpi$/ { print; exit }')"
-          printf '%s\n' "$entries" | grep -Eq '(^|\/)browser\/omni\.ja$'
-          test -n "$exe_path"
-          test -n "$xpi_path"
+          python3 scripts/verify_umbral_package.py "$package_file" --platform windows --installer-source engine
 
-          unzip -p "$package_file" "$xpi_path" > "$RUNNER_TEMP/umbral-ublock.xpi"
-          unzip -tq "$RUNNER_TEMP/umbral-ublock.xpi"
-          echo '5b74415860456370644bd80f16125e865b0e6c356bb5dfcfb84069967eaa5287  '"$RUNNER_TEMP/umbral-ublock.xpi" | sha256sum -c -
-
-          xpi_entries="$(unzip -Z1 "$RUNNER_TEMP/umbral-ublock.xpi")"
-          printf '%s\n' "$xpi_entries" | grep -Fxq 'META-INF/mozilla.rsa'
-          printf '%s\n' "$xpi_entries" | grep -Fxq 'META-INF/mozilla.sf'
-
-          installer_file="$(find dist -maxdepth 1 -type f -name '*.installer.exe' -print -quit)"
-          test -n "$installer_file"
+          # Select the full installer built alongside the validated ZIP.
+          installer_file="${package_file%.zip}.installer.exe"
           test -s "$installer_file"
           file "$installer_file" | grep -q 'PE32'
+          7z x -y -o"$RUNNER_TEMP/umbral-installer" "$installer_file"
+          python3 scripts/verify_umbral_package.py "$RUNNER_TEMP/umbral-installer/core" --platform windows
           cp "$installer_file" umbral-windows-x86_64-installer.exe
+
+      - name: Prepare the matching Marionette client for the Windows runner
+        run: |
+          tar -czf "$RUNNER_TEMP/umbral-test-driver.tar.gz" --exclude=__pycache__ \
+            engine/testing/marionette/client/marionette_driver \
+            engine/testing/mozbase/{mozcrash,mozdevice,mozfile,mozinfo,mozlog,mozprocess,mozprofile,mozrunner,mozversion}/moz*/ \
+            engine/python/mozterm/mozterm \
+            engine/third_party/python/{distro/distro,redo/redo}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: umbral-test-driver
+          path: ${{ runner.temp }}/umbral-test-driver.tar.gz
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
@@ -227,3 +238,51 @@ jobs:
           path: umbral-windows-x86_64-installer.exe
           if-no-files-found: error
           retention-days: 3
+  smoke-windows:
+    name: Test the packaged browser on Windows
+    needs: build-windows-x86_64
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: umbral-windows-x86_64-installer
+      - uses: actions/download-artifact@v4
+        with:
+          name: umbral-test-driver
+      - name: Check packaged resources and runtime version
+        shell: pwsh
+        run: |
+          7z x -y -oextracted umbral-windows-x86_64-installer.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/verify_umbral_package.py extracted/core --platform windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/tests/umbral_package_startup.py extracted/core/zen.exe
+      - name: Test languages, Home, settings, history, session restore and blocking
+        shell: pwsh
+        env:
+          PYTHONUTF8: 1
+          MOZ_HEADLESS: 1
+          UMBRAL_BLOCK_RUNS: 3
+          UMBRAL_BLOCK_WAIT: 0
+          UMBRAL_BLOCK_STARTUP_DELAY: 3
+        run: |
+          tar -xzf umbral-test-driver.tar.gz
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:UMBRAL_TEST_BINARY = (Resolve-Path extracted/core/zen.exe).Path
+          python scripts/tests/umbral_locales.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/tests/umbral_features.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/tests/umbral_reporting.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/tests/umbral_shortcuts.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/tests/umbral_ai_history_restart.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/tests/umbral_upgrade.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/tests/umbral_blocking.py

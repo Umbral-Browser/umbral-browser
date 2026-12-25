@@ -20,9 +20,9 @@
       "brandShortName": "Umbral Browser",
       "brandFullName": "Umbral Browser",
       "release": {
-        "displayVersion": "1.26b",
+        "displayVersion": "1.0.4",
         "github": {
-          "repo": "zen-browser/desktop"
+          "repo": "Umbral-Browser/umbral-browser"
         },
         "archives": {
           "windows": "windows.mar",
@@ -52,9 +52,9 @@
       "brandShortName": "Umbral",
       "brandFullName": "Umbral Browser",
       "release": {
-        "displayVersion": "1.0.0",
+        "displayVersion": "1.0.4",
         "github": {
-          "repo": "Martin08ABM/umbral-browser"
+          "repo": "Umbral-Browser/umbral-browser"
         }
       }
     }

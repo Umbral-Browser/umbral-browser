@@ -261,3 +261,9 @@ zen-settings-window-drag-from-content = Arrastrar la ventana desde la parte supe
 zen-settings-window-compact-flash-popup = Mostrar brevemente la barra de herramientas al cambiar de pestaña en modo compacto
 zen-settings-window-performance-header = Rendimiento
 zen-settings-window-more-settings = Más ajustes…
+
+## Umbral Browser
+
+umbral-window-versions = Versiones e Inicio
+umbral-window-ai = Asistente de IA local
+umbral-window-model-history = Modelo e historial

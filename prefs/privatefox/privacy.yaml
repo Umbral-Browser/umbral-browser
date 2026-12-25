@@ -11,6 +11,11 @@
   value: false
   locked: true
 
+# Gecko controls the usage ping separately from general telemetry.
+- name: datareporting.usage.uploadEnabled
+  value: false
+  locked: true
+
 - name: toolkit.telemetry.unified
   value: false
   locked: true

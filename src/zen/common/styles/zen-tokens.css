@@ -20,6 +20,7 @@
   --zen-space-8: 8px;
   --zen-space-9: 9px;
   --zen-space-10: 10px;
+  --zen-space-11: 11px;
   --zen-space-12: 12px;
   --zen-space-13: 13px;
   --zen-space-14: 14px;
@@ -52,11 +53,14 @@
   --zen-size-8: 8px;
   --zen-size-9: 9px;
   --zen-size-10: 10px;
+  --zen-size-12: 12px;
   --zen-size-13: 13px;
   --zen-size-14: 14px;
   --zen-size-15: 15px;
+  --zen-size-16: 16px;
   --zen-size-18: 18px;
   --zen-size-22: 22px;
+  --zen-size-23: 23px;
   --zen-size-25: 25px;
   --zen-size-26: 26px;
   --zen-size-28: 28px;
@@ -68,11 +72,13 @@
   --zen-size-42: 42px;
   --zen-size-44: 44px;
   --zen-size-46: 46px;
+  --zen-size-48: 48px;
   --zen-size-50: 50px;
   --zen-size-52: 52px;
   --zen-size-56: 56px;
   --zen-size-60: 60px;
   --zen-size-64: 64px;
+  --zen-size-68: 68px;
   --zen-size-70: 70px;
   --zen-size-80: 80px;
 
@@ -82,9 +88,12 @@
   --zen-border-radius-4: 4px;
   --zen-border-radius-5: 5px;
   --zen-border-radius-6: 6px;
+  --zen-border-radius-7: 7px;
   --zen-border-radius-8: 8px;
+  --zen-border-radius-9: 9px;
   --zen-border-radius-10: 10px;
   --zen-border-radius-12: 12px;
+  --zen-border-radius-13: 13px;
   --zen-border-radius-14: 14px;
   --zen-border-radius-15: 15px;
   --zen-border-radius-16: 16px;
@@ -439,6 +448,44 @@
   /** components/tabs: text-color **/
   --zen-tabs-dimmed-text-color: color-mix(in srgb, currentColor 70%, transparent);
 
+  /** components/umbral: space **/
+  --umbral-control-gap: 0.65rem;
+  --umbral-form-gap: 0.75rem;
+  --umbral-option-gap: 0.5rem;
+  --umbral-inline-indent: 1.25em;
+  --umbral-page-padding: clamp(24px, 6vw, 64px);
+  --umbral-history-offset: calc(100% - 2px);
+  --umbral-toolbar-bottom: anchor(bottom, 0);
+  --umbral-slot-start: anchor(start);
+
+  /** components/umbral: size **/
+  --umbral-version-measure: 620px;
+  --umbral-checkbox-size: 1rem;
+  --umbral-urlbar-min-width: min(120px, 20vw);
+  --umbral-urlbar-slot-width: anchor-size(width);
+  --umbral-editor-max-height: 180px;
+  --umbral-history-max-height: min(60vh, 360px);
+  --umbral-history-width: min(300px, calc(100% - 32px));
+  --umbral-sidebar-max-width: 640px;
+  --umbral-sidebar-min-width: 280px;
+  --umbral-toolbar-padding-height: calc(2 * var(--umbral-chrome-pad-block));
+
+  /** components/umbral: font-size **/
+  --umbral-control-font-size: 1rem;
+  --umbral-detail-font-size: 0.9rem;
+  --umbral-heading-font-size: 1.15rem;
+  --umbral-version-font-size: clamp(2.4rem, 7vw, 4rem);
+  --umbral-brand-font-size: 1.25rem;
+
+  /** components/umbral: font-weight **/
+  --umbral-label-weight: 600;
+  --umbral-heading-weight: 650;
+
+  /** components/umbral: box-shadow **/
+  --umbral-notice-shadow: 0 4px 18px rgb(0 0 0 / 22%);
+  --umbral-panel-focus-shadow: 0 0 0 2px color-mix(in srgb, var(--focus-outline-color, AccentColor) 28%, transparent);
+  --umbral-history-shadow: 0 12px 32px rgb(0 0 0 / 25%);
+
   /** components/urlbar: background-color **/
   --zen-urlbar-label-tint-color: light-dark(var(--color-black-alpha-50), var(--color-white-alpha-20));
   --zen-urlbar-selected-favicon-background: var(--color-white-alpha-90);
@@ -521,4 +568,85 @@
 
   /** theme: outline **/
   --zen-sidebar-notification-outline: 1px solid light-dark(transparent, rgba(255, 255, 255, 0.1));
+}
+
+:root[zen-welcome-stage] {
+  /** components/umbral-welcome: size **/
+  --umbral-welcome-theme-min-height: 140px;
+  --umbral-welcome-preview-height: 92px;
+  --umbral-welcome-small-min-height: 420px;
+  --umbral-welcome-small-size: calc(100% - 24px);
+  --umbral-welcome-compact-size: calc(100% - 32px);
+  --umbral-welcome-compact-min-height: 480px;
+  --umbral-welcome-compact-min-width: 680px;
+  --umbral-welcome-primary-width: 168px;
+  --umbral-welcome-description-measure: 46rem;
+  --umbral-welcome-heading-height: 115px;
+  --umbral-welcome-rail-logo-size: 126px;
+  --umbral-welcome-panel-min-height: 440px;
+  --umbral-welcome-height: min(700px, calc(100% - 56px));
+  --umbral-welcome-width: min(1080px, calc(100% - 56px));
+  --umbral-welcome-intro-measure: 38rem;
+  --umbral-welcome-logo-size: clamp(148px, 23vw, 208px);
+  --umbral-welcome-intro-width: min(680px, calc(100% - 48px));
+  --umbral-welcome-min-height: 500px;
+  --umbral-welcome-min-width: 760px;
+
+  /** components/umbral-welcome: space **/
+  --umbral-welcome-space-1-2rem: 1.2rem;
+  --umbral-welcome-space-1rem: 1rem;
+  --umbral-welcome-space-1-25rem: 1.25rem;
+  --umbral-welcome-space-1-1rem: 1.1rem;
+  --umbral-welcome-space-0-45rem: 0.45rem;
+  --umbral-welcome-space-1-05rem: 1.05rem;
+  --umbral-welcome-space-0-9rem: 0.9rem;
+  --umbral-welcome-space-0-85rem: 0.85rem;
+  --umbral-welcome-space-0-8rem: 0.8rem;
+  --umbral-welcome-space-0-55rem: 0.55rem;
+  --umbral-welcome-space-0-7rem: 0.7rem;
+  --umbral-welcome-space-0-2rem: 0.2rem;
+  --umbral-welcome-space-0-15rem: 0.15rem;
+  --umbral-welcome-space-0-35rem: 0.35rem;
+  --umbral-welcome-main-padding: 2.1rem clamp(1.5rem, 4vw, 3.3rem) 1.7rem;
+  --umbral-welcome-space-2rem: 2rem;
+  --umbral-welcome-space-2-8rem: 2.8rem;
+  --umbral-welcome-rail-padding: 2.2rem 1.55rem 1.6rem;
+  --umbral-welcome-space-0-4rem: 0.4rem;
+  --umbral-welcome-space-1-15rem: 1.15rem;
+
+  /** components/umbral-welcome: font-weight **/
+  --umbral-welcome-summary-weight: 660;
+  --umbral-welcome-choice-weight: 620;
+  --umbral-welcome-engine-weight: 700;
+  --umbral-welcome-page-weight: 670;
+  --umbral-welcome-step-weight: 570;
+  --umbral-welcome-title-weight: 680;
+
+  /** components/umbral-welcome: box-shadow **/
+  --umbral-welcome-preview-system-shadow: inset 0 0 0 1px rgb(70 70 76 / 25%);
+  --umbral-welcome-preview-dark-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+  --umbral-welcome-preview-light-shadow: inset 0 0 0 1px rgb(35 35 40 / 13%);
+  --umbral-welcome-step-shadow: 0 0 0 4px light-dark(rgb(84 36 119 / 9%), rgb(237 113 139 / 16%));
+
+  /** components/umbral-welcome: background-color **/
+  --umbral-welcome-preview-dark: #111214;
+  --umbral-welcome-preview-light: #f1f1f2;
+  --umbral-welcome-search-hover: light-dark(#e8e8ea, #303135);
+  --umbral-welcome-search-surface: light-dark(#f0f0f1, #202124);
+  --umbral-welcome-engine-surface: light-dark(#e6e6e8, #303135);
+
+  /** components/umbral-welcome: font-size **/
+  --umbral-welcome-status-font-size: 0.84rem;
+  --umbral-welcome-search-font-size: 0.88rem;
+  --umbral-welcome-engine-font-size: 1.05rem;
+  --umbral-welcome-step-font-size: 0.95rem;
+  --umbral-welcome-description-font-size: 0.98rem;
+  --umbral-welcome-page-title-font-size: clamp(1.65rem, 2.6vw, 2.2rem);
+  --umbral-welcome-intro-font-size: 1.1rem;
+  --umbral-welcome-note-font-size: 0.82rem;
+  --umbral-welcome-index-font-size: 0.8rem;
+  --umbral-welcome-title-font-size: clamp(2.1rem, 4vw, 3.3rem);
+
+  /** components/umbral-welcome: opacity **/
+  --umbral-welcome-engine-opacity: 0.14;
 }

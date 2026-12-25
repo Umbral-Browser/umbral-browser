@@ -1,9 +1,9 @@
 diff --git a/browser/components/newtab/test/browser/browser_umbral_privacy_stats.js b/browser/components/newtab/test/browser/browser_umbral_privacy_stats.js
 new file mode 100644
-index 0000000000..acf01efdd5
+index 0000000000..13c40f039c
 --- /dev/null
 +++ b/browser/components/newtab/test/browser/browser_umbral_privacy_stats.js
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,234 @@
 +/* Any copyright is dedicated to the Public Domain.
 + * http://creativecommons.org/publicdomain/zero/1.0/ */
 +
@@ -26,6 +26,9 @@ index 0000000000..acf01efdd5
 +      trackerPeriod: text("umbral-home-trackers-period"),
 +      cookiePeriod: text("umbral-home-cookies-period"),
 +      trackerTooltip: text("umbral-home-trackers-tooltip"),
++      trackerScope: content.document
++        .getElementById("umbral-home-trackers-tooltip")
++        ?.getAttribute("data-l10n-id"),
 +      trackerDescription: content.document
 +        .getElementById("umbral-home-trackers-info")
 +        ?.getAttribute("aria-describedby"),
@@ -47,6 +50,61 @@ index 0000000000..acf01efdd5
 +  }, "Homepage received its privacy data response");
 +  return tab;
 +}
++
++add_task(async function test_umbral_hidden_and_current_profile_only() {
++  const original = PrivacyMetricsService.getHomepageStats;
++  await SpecialPowers.pushPrefEnv({ set: [["browser.newtabpage.umbral.allProfiles", false]] });
++  const calls = [];
++  PrivacyMetricsService.getHomepageStats = async allProfiles => {
++    calls.push(allProfiles);
++    return { trackers: 31, cookies: 1 };
++  };
++  const tab = BrowserTestUtils.addTab(gBrowser, "about:home");
++  try {
++    await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
++    Assert.deepEqual(calls, [], "Hidden tabs defer their initial read");
++    await BrowserTestUtils.switchTab(gBrowser, tab);
++    await TestUtils.waitForCondition(async () => {
++      const page = await readHomepage(tab.linkedBrowser);
++      return page.trackers === "31" && page.trackerTooltip?.includes("this profile");
++    }, "The visible count and localized tooltip reflect the current profile");
++    Assert.deepEqual(calls, [false], "First visible read uses the selected scope");
++    Assert.equal(
++      (await readHomepage(tab.linkedBrowser)).trackerScope,
++      "umbral-home-tracker-current",
++      "The counter describes the current profile"
++    );
++  } finally {
++    PrivacyMetricsService.getHomepageStats = original;
++    BrowserTestUtils.removeTab(tab);
++    await SpecialPowers.popPrefEnv();
++  }
++});
++
++add_task(async function test_umbral_closing_during_read() {
++  const original = PrivacyMetricsService.getHomepageStats;
++  const started = Promise.withResolvers();
++  const pending = Promise.withResolvers();
++  PrivacyMetricsService.getHomepageStats = () => {
++    started.resolve();
++    return pending.promise;
++  };
++  let tab;
++  try {
++    tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:home");
++    await started.promise;
++    await BrowserTestUtils.removeTab(tab);
++    tab = null;
++  } finally {
++    PrivacyMetricsService.getHomepageStats = original;
++    pending.resolve({ trackers: 12, cookies: 0 });
++    if (tab) {
++      await BrowserTestUtils.removeTab(tab);
++    }
++  }
++  await TestUtils.waitForTick();
++  Assert.ok(true, "Closing during the read did not reject the actor reply");
++});
 +
 +add_task(async function test_umbral_home_displays_firefox_etp_categories() {
 +  const original = PrivacyMetricsService.getHomepageStats;

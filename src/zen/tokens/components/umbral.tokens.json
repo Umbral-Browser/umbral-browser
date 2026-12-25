@@ -1,0 +1,79 @@
+{
+  "versatile-color": {
+    "--umbral-ink": { "external": true },
+    "--umbral-muted": { "external": true },
+    "--umbral-accent": { "external": true },
+    "--umbral-accent-hover": { "external": true },
+    "--umbral-solid-accent": { "external": true },
+    "--umbral-page": { "external": true },
+    "--umbral-panel": { "external": true },
+    "--umbral-rail": { "external": true },
+    "--umbral-line": { "external": true },
+    "--umbral-tile": { "external": true },
+    "--umbral-violet": { "external": true },
+    "--umbral-red": { "external": true },
+    "--umbral-on-accent": { "external": true },
+    "--umbral-halo": { "external": true }
+  },
+  "text-color": {
+    "--ai-muted": { "external": true }
+  },
+  "space": {
+    "--umbral-chrome-pad-block": { "external": true },
+    "--umbral-chrome-pad-inline": { "external": true },
+    "--umbral-control-gap": { "value": "0.65rem" },
+    "--umbral-form-gap": { "value": "0.75rem" },
+    "--umbral-option-gap": { "value": "0.5rem" },
+    "--umbral-inline-indent": { "value": "1.25em" },
+    "--umbral-page-padding": { "value": "clamp(24px, 6vw, 64px)" },
+    "--umbral-chrome-gap": { "external": true },
+    "--umbral-history-offset": { "value": "calc(100% - 2px)" },
+    "--umbral-toolbar-bottom": { "value": "anchor(bottom, 0)" },
+    "--umbral-slot-start": { "value": "anchor(start)" },
+    "--tab-icon-end-margin": { "external": true }
+  },
+  "size": {
+    "--umbral-version-measure": { "value": "620px" },
+    "--umbral-checkbox-size": { "value": "1rem" },
+    "--umbral-urlbar-min-width": { "value": "min(120px, 20vw)" },
+    "--umbral-urlbar-slot-width": { "value": "anchor-size(width)" },
+    "--umbral-editor-max-height": { "value": "180px" },
+    "--umbral-history-max-height": { "value": "min(60vh, 360px)" },
+    "--umbral-history-width": { "value": "min(300px, calc(100% - 32px))" },
+    "--umbral-sidebar-max-width": { "value": "640px" },
+    "--umbral-sidebar-min-width": { "value": "280px" },
+    "--umbral-toolbar-padding-height": {
+      "value": "calc(2 * var(--umbral-chrome-pad-block))"
+    }
+  },
+  "font-size": {
+    "--umbral-control-font-size": { "value": "1rem" },
+    "--umbral-detail-font-size": { "value": "0.9rem" },
+    "--umbral-heading-font-size": { "value": "1.15rem" },
+    "--umbral-version-font-size": { "value": "clamp(2.4rem, 7vw, 4rem)" },
+    "--umbral-brand-font-size": { "value": "1.25rem" }
+  },
+  "font-weight": {
+    "--umbral-label-weight": { "value": "600" },
+    "--umbral-heading-weight": { "value": "650" }
+  },
+  "box-shadow": {
+    "--umbral-shadow": { "external": true },
+    "--umbral-notice-shadow": { "value": "0 4px 18px rgb(0 0 0 / 22%)" },
+    "--umbral-panel-shadow": { "external": true },
+    "--umbral-panel-focus-shadow": {
+      "value": "0 0 0 2px color-mix(in srgb, var(--focus-outline-color, AccentColor) 28%, transparent)"
+    },
+    "--umbral-history-shadow": { "value": "0 12px 32px rgb(0 0 0 / 25%)" }
+  },
+  "border-color": {
+    "--umbral-panel-border": { "external": true }
+  },
+  "border-radius": {
+    "--umbral-panel-radius": { "external": true }
+  },
+  "icon-color": {
+    "--identity-fill-color": { "external": true },
+    "--identity-icon-color": { "external": true }
+  }
+}

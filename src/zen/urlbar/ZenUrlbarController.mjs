@@ -219,7 +219,7 @@ export class nsZenUrlbarController {
       !searchClipboard &&
       where === "tab"
     ) {
-      const tab = gBrowser.addTrustedTab(BROWSER_NEW_TAB_URL);
+      const tab = gBrowser.addTrustedTab(window.BROWSER_NEW_TAB_URL);
       gBrowser.selectedTab = tab;
       openLocation();
       return true;

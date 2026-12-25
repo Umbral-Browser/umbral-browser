@@ -6,6 +6,15 @@
   <label><html:h2 data-l10n-id="umbral-ai-heading" /></label>
   <html:p data-l10n-id="umbral-ai-description" />
   <vbox class="umbral-ai-fields">
+    <checkbox id="umbralAIEnabled" data-l10n-id="umbral-ai-enabled" />
+    <html:section id="umbralOllamaSettings" aria-labelledby="umbralOllamaHeading">
+      <html:h3 id="umbralOllamaHeading" data-l10n-id="umbral-ollama-heading" />
+      <html:p data-l10n-id="umbral-ollama-help" />
+      <html:button id="umbralOllamaCheck" type="button" disabled="disabled" data-l10n-id="umbral-ollama-check" />
+      <html:p id="umbralOllamaStatus" role="status" aria-live="polite" />
+      <html:label for="umbralOllamaModels" id="umbralOllamaLabel" hidden="hidden" data-l10n-id="umbral-ollama-models" />
+      <html:select id="umbralOllamaModels" hidden="hidden" />
+    </html:section>
     <html:label for="umbralAIEndpoint" data-l10n-id="umbral-ai-endpoint-label" />
     <html:input id="umbralAIEndpoint" type="url" autocomplete="url" />
     <html:p class="description-deemphasized" data-l10n-id="umbral-ai-api-help" />
@@ -17,8 +26,23 @@
       <html:input id="umbralAIClearKey" type="checkbox" />
       <html:span data-l10n-id="umbral-ai-clear-key" />
     </html:label>
-    <checkbox id="umbralAIEnabled" data-l10n-id="umbral-ai-enabled" />
     <button id="umbralAISave" data-l10n-id="umbral-ai-save" />
     <html:p id="umbralAIConfigStatus" role="status" aria-live="polite" />
   </vbox>
+  <html:section class="umbral-ai-history-settings" aria-labelledby="umbralAIHistoryHeading">
+    <html:h3 id="umbralAIHistoryHeading" data-l10n-id="umbral-ai-history-settings-heading" />
+    <html:p data-l10n-id="umbral-ai-history-privacy" />
+    <html:p data-l10n-id="umbral-ai-history-private-privacy" />
+    <html:label for="umbralAIHistoryPolicy" data-l10n-id="umbral-ai-history-policy-label" />
+    <html:select id="umbralAIHistoryPolicy">
+      <html:option value="session" data-l10n-id="umbral-ai-history-session" />
+      <html:option value="days" data-l10n-id="umbral-ai-history-days" />
+      <html:option value="forever" data-l10n-id="umbral-ai-history-forever" />
+    </html:select>
+    <html:label id="umbralAIHistoryDaysLabel" for="umbralAIHistoryDays" data-l10n-id="umbral-ai-history-days-label" />
+    <html:input id="umbralAIHistoryDays" type="number" min="1" max="3650" />
+    <html:button id="umbralAIHistorySave" type="button" data-l10n-id="umbral-ai-history-apply" />
+    <html:p id="umbralAIHistoryStatus" role="status" aria-live="polite" />
+    <html:button id="umbralAIHistoryRecover" type="button" hidden="hidden" data-l10n-id="umbral-ai-history-recover" />
+  </html:section>
 </groupbox>

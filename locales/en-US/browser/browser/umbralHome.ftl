@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-umbral-home-title = Umbral
+umbral-home-title = New Tab
 umbral-home-cards =
     .aria-label = Privacy summary
 umbral-home-logo =
@@ -16,14 +16,13 @@ umbral-home-ads-tooltip = A reliable count of blocked ads is not available.
 umbral-home-tracker-tooltip = All-time Firefox tracking protection records from registered profiles and the current profile, excluding private browsing. Other open profiles may update later.
 umbral-home-trackers-etp = Trackers · ETP
 umbral-home-cookies-etp = Tracking cookies · ETP
-umbral-home-period-seven-days = Last 7 days
 umbral-home-etp-info =
     .aria-label = About these ETP counts
     .title = About these ETP counts
 umbral-home-etp-tooltip = Counts records classified by Firefox Enhanced Tracking Protection, not ads, network requests, or uBlock Origin blocks.
 umbral-home-protection = uBlock Origin status
 umbral-home-no-data = No data
-umbral-home-ublock-active = Active
+umbral-home-ublock-active = Enabled
 umbral-home-ublock-disabled = Disabled
 umbral-home-ublock-unavailable = Unavailable
 umbral-home-shortcuts = Shortcuts
@@ -50,3 +49,6 @@ umbral-home-shortcut-menu =
     .title = Actions for { $name }
 umbral-home-shortcut-invalid-name = Enter a name of up to 48 characters.
 umbral-home-shortcut-save-error = The shortcut could not be saved. Try again.
+
+umbral-home-shortcut-conflict = Your shortcuts changed in another tab. Close this dialog and check the updated list.
+umbral-home-tracker-current = All-time Firefox tracking protection records from this profile, excluding private browsing.

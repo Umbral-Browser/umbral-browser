@@ -41,6 +41,10 @@
         "value": "10px",
         "type": "spacing"
       },
+      "zen-space-11": {
+        "value": "11px",
+        "type": "spacing"
+      },
       "zen-space-12": {
         "value": "12px",
         "type": "spacing"
@@ -129,6 +133,90 @@
         "value": "40px",
         "type": "spacing"
       },
+      "umbral-welcome-space-1-2rem": {
+        "value": "1.2rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-1rem": {
+        "value": "1rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-1-25rem": {
+        "value": "1.25rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-1-1rem": {
+        "value": "1.1rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-0-45rem": {
+        "value": "0.45rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-1-05rem": {
+        "value": "1.05rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-0-9rem": {
+        "value": "0.9rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-0-85rem": {
+        "value": "0.85rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-0-8rem": {
+        "value": "0.8rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-0-55rem": {
+        "value": "0.55rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-0-7rem": {
+        "value": "0.7rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-0-2rem": {
+        "value": "0.2rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-0-15rem": {
+        "value": "0.15rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-0-35rem": {
+        "value": "0.35rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-2rem": {
+        "value": "2rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-2-8rem": {
+        "value": "2.8rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-0-4rem": {
+        "value": "0.4rem",
+        "type": "spacing"
+      },
+      "umbral-welcome-space-1-15rem": {
+        "value": "1.15rem",
+        "type": "spacing"
+      },
+      "umbral-control-gap": {
+        "value": "0.65rem",
+        "type": "spacing"
+      },
+      "umbral-form-gap": {
+        "value": "0.75rem",
+        "type": "spacing"
+      },
+      "umbral-option-gap": {
+        "value": "0.5rem",
+        "type": "spacing"
+      },
       "zen-toolbar-button-inner-padding": {
         "value": "6px",
         "type": "spacing"
@@ -175,6 +263,10 @@
         "value": "10px",
         "type": "sizing"
       },
+      "zen-size-12": {
+        "value": "12px",
+        "type": "sizing"
+      },
       "zen-size-13": {
         "value": "13px",
         "type": "sizing"
@@ -187,12 +279,20 @@
         "value": "15px",
         "type": "sizing"
       },
+      "zen-size-16": {
+        "value": "16px",
+        "type": "sizing"
+      },
       "zen-size-18": {
         "value": "18px",
         "type": "sizing"
       },
       "zen-size-22": {
         "value": "22px",
+        "type": "sizing"
+      },
+      "zen-size-23": {
+        "value": "23px",
         "type": "sizing"
       },
       "zen-size-25": {
@@ -239,6 +339,10 @@
         "value": "46px",
         "type": "sizing"
       },
+      "zen-size-48": {
+        "value": "48px",
+        "type": "sizing"
+      },
       "zen-size-50": {
         "value": "50px",
         "type": "sizing"
@@ -257,6 +361,10 @@
       },
       "zen-size-64": {
         "value": "64px",
+        "type": "sizing"
+      },
+      "zen-size-68": {
+        "value": "68px",
         "type": "sizing"
       },
       "zen-size-70": {
@@ -455,6 +563,78 @@
         "value": "250px",
         "type": "sizing"
       },
+      "umbral-welcome-theme-min-height": {
+        "value": "140px",
+        "type": "sizing"
+      },
+      "umbral-welcome-preview-height": {
+        "value": "92px",
+        "type": "sizing"
+      },
+      "umbral-welcome-small-min-height": {
+        "value": "420px",
+        "type": "sizing"
+      },
+      "umbral-welcome-compact-min-height": {
+        "value": "480px",
+        "type": "sizing"
+      },
+      "umbral-welcome-compact-min-width": {
+        "value": "680px",
+        "type": "sizing"
+      },
+      "umbral-welcome-primary-width": {
+        "value": "168px",
+        "type": "sizing"
+      },
+      "umbral-welcome-description-measure": {
+        "value": "46rem",
+        "type": "sizing"
+      },
+      "umbral-welcome-heading-height": {
+        "value": "115px",
+        "type": "sizing"
+      },
+      "umbral-welcome-rail-logo-size": {
+        "value": "126px",
+        "type": "sizing"
+      },
+      "umbral-welcome-panel-min-height": {
+        "value": "440px",
+        "type": "sizing"
+      },
+      "umbral-welcome-intro-measure": {
+        "value": "38rem",
+        "type": "sizing"
+      },
+      "umbral-welcome-min-height": {
+        "value": "500px",
+        "type": "sizing"
+      },
+      "umbral-welcome-min-width": {
+        "value": "760px",
+        "type": "sizing"
+      },
+      "umbral-version-measure": {
+        "value": "620px",
+        "type": "sizing"
+      },
+      "umbral-checkbox-size": {
+        "value": "1rem",
+        "type": "sizing"
+      },
+      "umbral-editor-max-height": {
+        "value": "180px",
+        "type": "sizing"
+      },
+      "umbral-sidebar-max-width": {
+        "value": "640px",
+        "type": "sizing"
+      },
+      "umbral-sidebar-min-width": {
+        "value": "280px",
+        "type": "sizing"
+      },
       "zen-urlbar-results-max-height": {
         "value": "244px",
         "type": "sizing"
@@ -517,8 +697,16 @@
         "value": "6px",
         "type": "borderRadius"
       },
+      "zen-border-radius-7": {
+        "value": "7px",
+        "type": "borderRadius"
+      },
       "zen-border-radius-8": {
         "value": "8px",
+        "type": "borderRadius"
+      },
+      "zen-border-radius-9": {
+        "value": "9px",
         "type": "borderRadius"
       },
       "zen-border-radius-10": {
@@ -527,6 +715,10 @@
       },
       "zen-border-radius-12": {
         "value": "12px",
+        "type": "borderRadius"
+      },
+      "zen-border-radius-13": {
+        "value": "13px",
         "type": "borderRadius"
       },
       "zen-border-radius-14": {
@@ -627,6 +819,54 @@
         "value": "1.25rem",
         "type": "fontSizes"
       },
+      "umbral-welcome-status-font-size": {
+        "value": "0.84rem",
+        "type": "fontSizes"
+      },
+      "umbral-welcome-search-font-size": {
+        "value": "0.88rem",
+        "type": "fontSizes"
+      },
+      "umbral-welcome-engine-font-size": {
+        "value": "1.05rem",
+        "type": "fontSizes"
+      },
+      "umbral-welcome-step-font-size": {
+        "value": "0.95rem",
+        "type": "fontSizes"
+      },
+      "umbral-welcome-description-font-size": {
+        "value": "0.98rem",
+        "type": "fontSizes"
+      },
+      "umbral-welcome-intro-font-size": {
+        "value": "1.1rem",
+        "type": "fontSizes"
+      },
+      "umbral-welcome-note-font-size": {
+        "value": "0.82rem",
+        "type": "fontSizes"
+      },
+      "umbral-welcome-index-font-size": {
+        "value": "0.8rem",
+        "type": "fontSizes"
+      },
+      "umbral-control-font-size": {
+        "value": "1rem",
+        "type": "fontSizes"
+      },
+      "umbral-detail-font-size": {
+        "value": "0.9rem",
+        "type": "fontSizes"
+      },
+      "umbral-heading-font-size": {
+        "value": "1.15rem",
+        "type": "fontSizes"
+      },
+      "umbral-brand-font-size": {
+        "value": "1.25rem",
+        "type": "fontSizes"
+      },
       "zen-welcome-title-font-size": {
         "value": "5.2rem",
         "type": "fontSizes"
@@ -655,6 +895,38 @@
     "font-weight": {
       "zen-font-weight-medium": {
         "value": "500",
+        "type": "fontWeights"
+      },
+      "umbral-welcome-summary-weight": {
+        "value": "660",
+        "type": "fontWeights"
+      },
+      "umbral-welcome-choice-weight": {
+        "value": "620",
+        "type": "fontWeights"
+      },
+      "umbral-welcome-engine-weight": {
+        "value": "700",
+        "type": "fontWeights"
+      },
+      "umbral-welcome-page-weight": {
+        "value": "670",
+        "type": "fontWeights"
+      },
+      "umbral-welcome-step-weight": {
+        "value": "570",
+        "type": "fontWeights"
+      },
+      "umbral-welcome-title-weight": {
+        "value": "680",
+        "type": "fontWeights"
+      },
+      "umbral-label-weight": {
+        "value": "600",
+        "type": "fontWeights"
+      },
+      "umbral-heading-weight": {
+        "value": "650",
         "type": "fontWeights"
       }
     },
@@ -713,6 +985,10 @@
       },
       "zen-opacity-90": {
         "value": "0.9",
+        "type": "opacity"
+      },
+      "umbral-welcome-engine-opacity": {
+        "value": "0.14",
         "type": "opacity"
       }
     },
@@ -969,6 +1245,61 @@
         },
         "type": "boxShadow"
       },
+      "umbral-welcome-preview-system-shadow": {
+        "value": {
+          "x": "0",
+          "y": "0",
+          "blur": "0",
+          "spread": "1px",
+          "color": "#46464c40",
+          "type": "innerShadow"
+        },
+        "type": "boxShadow"
+      },
+      "umbral-welcome-preview-dark-shadow": {
+        "value": {
+          "x": "0",
+          "y": "0",
+          "blur": "0",
+          "spread": "1px",
+          "color": "#ffffff1f",
+          "type": "innerShadow"
+        },
+        "type": "boxShadow"
+      },
+      "umbral-welcome-preview-light-shadow": {
+        "value": {
+          "x": "0",
+          "y": "0",
+          "blur": "0",
+          "spread": "1px",
+          "color": "#23232821",
+          "type": "innerShadow"
+        },
+        "type": "boxShadow"
+      },
+      "umbral-notice-shadow": {
+        "value": {
+          "x": "0",
+          "y": "4px",
+          "blur": "18px",
+          "spread": "0",
+          "color": "#00000038",
+          "type": "dropShadow"
+        },
+        "type": "boxShadow"
+      },
+      "umbral-history-shadow": {
+        "value": {
+          "x": "0",
+          "y": "12px",
+          "blur": "32px",
+          "spread": "0",
+          "color": "#00000040",
+          "type": "dropShadow"
+        },
+        "type": "boxShadow"
+      },
       "zen-urlbar-shortcut-shadow": {
         "value": {
           "x": "0",
@@ -1103,6 +1434,14 @@
       },
       "zen-split-view-fake-browser-background": {
         "value": "#ffffff1a",
+        "type": "color"
+      },
+      "umbral-welcome-preview-dark": {
+        "value": "#111214",
+        "type": "color"
+      },
+      "umbral-welcome-preview-light": {
+        "value": "#f1f1f2",
         "type": "color"
       },
       "zen-urlbar-selected-favicon-background": {

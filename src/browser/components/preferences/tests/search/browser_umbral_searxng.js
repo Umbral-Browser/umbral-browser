@@ -13,8 +13,27 @@ const { AddonManager } = ChromeUtils.importESModule(
   "resource://gre/modules/AddonManager.sys.mjs"
 );
 
+add_setup(function preserveProfileSettings() {
+  // Navigating to localhost enables Zen's developer tools. Setting a custom
+  // default also turns off Umbral's first-run search preference.
+  for (const pref of ["zen.developer-mode.unlocked", "umbral.search.protect-default"]) {
+    const saved = Services.prefs.prefHasUserValue(pref)
+      ? Services.prefs.getBoolPref(pref)
+      : undefined;
+    registerCleanupFunction(() => {
+      if (saved === undefined) {
+        Services.prefs.clearUserPref(pref);
+      } else {
+        Services.prefs.setBoolPref(pref, saved);
+      }
+    });
+  }
+});
+
 add_task(async function test_umbral_searxng_controls_in_redesigned_preferences() {
-  Services.prefs.setBoolPref("browser.settings-redesign.enabled", true);
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.settings-redesign.enabled", true]],
+  });
   const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:blank");
   await openPreferences("search");
   await TestUtils.waitForCondition(
@@ -49,7 +68,7 @@ add_task(async function test_umbral_searxng_controls_in_redesigned_preferences()
   if (tab.isConnected) {
     BrowserTestUtils.removeTab(tab);
   }
-  Services.prefs.setBoolPref("browser.settings-redesign.enabled", false);
+  await SpecialPowers.popPrefEnv();
 });
 
 add_task(async function test_umbral_privacy_defaults_and_searxng() {
@@ -76,8 +95,20 @@ add_task(async function test_umbral_privacy_defaults_and_searxng() {
     "This isolated SearXNG test run stages no distro XPI, avoiding external filter-list requests"
   );
 
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.search.separatePrivateDefault.featureGate", true],
+      ["browser.search.separatePrivateDefault.enabled", true],
+    ],
+  });
   const server = new HttpServer();
-  let searchRequests = [];
+  const searchRequests = [];
+  const failures = [];
+  function unavailable(request, response) {
+    failures.push(request.path);
+    response.setStatusLine(request.httpVersion, 503, "Service Unavailable");
+  }
+  server.registerPathHandler("/offline/opensearch.xml", unavailable);
   server.registerPathHandler("/nested/opensearch.xml", (_request, response) => {
     response.setHeader("Content-Type", "application/opensearchdescription+xml", false);
     response.write(`<?xml version="1.0"?>
@@ -115,7 +146,7 @@ add_task(async function test_umbral_privacy_defaults_and_searxng() {
     });
   }
   server.start(-1);
-  registerCleanupFunction(() => server.stop(() => {}));
+  registerCleanupFunction(() => new Promise(resolve => server.stop(resolve)));
 
   const prefs = await openPreferencesViaOpenPreferencesAPI("search", {
     leaveOpen: true,
@@ -196,6 +227,7 @@ add_task(async function test_umbral_privacy_defaults_and_searxng() {
   );
   await BrowserTestUtils.closeWindow(privateWindow);
 
+  engine.alias = "umbral-searxng-test";
   const normalEngine = SearchService.defaultEngine;
   const privateEngine = SearchService.defaultPrivateEngine;
   urlInput.value = `http://127.0.0.1:${server.identity.primaryPort}/changed`;
@@ -219,6 +251,7 @@ add_task(async function test_umbral_privacy_defaults_and_searxng() {
     1,
     "Editing does not duplicate the engine"
   );
+  Assert.equal(engine.alias, "umbral-searxng-test", "Editing retains the user-defined shortcut");
   Assert.equal(SearchService.defaultEngine.id, engine.id, "Normal default follows the edited engine");
   Assert.equal(SearchService.defaultPrivateEngine.id, engine.id, "Private default follows the edited engine");
   Assert.notEqual(normalEngine.id, engine.id, "The edited engine has a new stored identity");
@@ -229,6 +262,39 @@ add_task(async function test_umbral_privacy_defaults_and_searxng() {
       engine.id,
     "The edited engine identity is persisted before removal"
   );
+
+  // A failed edit must preserve the installed object even when the previous
+  // instance can no longer provide a descriptor to restore it.
+  const storedURL = Services.prefs.getStringPref("umbral.search.searxng.openSearchUrl");
+  server.registerPathHandler("/changed/opensearch.xml", unavailable);
+  for (const route of ["offline", "suggest"]) {
+    urlInput.value = `http://127.0.0.1:${server.identity.primaryPort}/${route}`;
+    addButton.click();
+    Assert.equal(
+      status.getAttribute("data-l10n-id"),
+      "zen-searxng-http-local-confirm",
+      "Each new HTTP endpoint requires confirmation"
+    );
+    addButton.click();
+    await TestUtils.waitForCondition(
+      () => status.getAttribute("data-l10n-id") === "zen-searxng-error",
+      "The incompatible or unreachable replacement is rejected"
+    );
+    Assert.equal(SearchService.getEngineById(engine.id), engine, "The original engine remains installed");
+    Assert.equal(SearchService.defaultEngine.id, engine.id, "The normal default is intact");
+    Assert.equal(SearchService.defaultPrivateEngine.id, engine.id, "The private default is intact");
+    Assert.equal(
+      Services.prefs.getStringPref("umbral.search.searxng.engineId"),
+      engine.id,
+      "The installed identity is still saved"
+    );
+    Assert.equal(
+      Services.prefs.getStringPref("umbral.search.searxng.openSearchUrl"),
+      storedURL,
+      "The saved instance is unchanged"
+    );
+  }
+  Assert.deepEqual(failures, ["/offline/opensearch.xml"], "No retry against the old instance");
 
   removeButton.click();
   await TestUtils.waitForCondition(
@@ -258,7 +324,7 @@ add_task(async function test_umbral_privacy_defaults_and_searxng() {
     "Malformed instance URLs are rejected without network access"
   );
 
-  urlInput.value = `http://127.0.0.1:${server.identity.primaryPort + 1}/offline`;
+  urlInput.value = `http://127.0.0.1:${server.identity.primaryPort}/offline`;
   addButton.click();
   Assert.equal(
     status.getAttribute("data-l10n-id"),
